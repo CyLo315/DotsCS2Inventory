@@ -13,6 +13,8 @@ use std::collections::HashMap;
 pub const MIN_REFRESH_SECS: i64 = 5 * 60;
 const BACKOFF_SECS: i64 = 30 * 60;
 const BACKOFF_KEY: &str = "inventory_backoff_until";
+const ATTEMPT_KEY: &str = "inventory_last_attempt";
+const MIN_ATTEMPT_SECS: i64 = 60;
 const MAX_PAGES: usize = 10;
 const IMAGE_BASE: &str = "https://community.akamai.steamstatic.com/economy/image/";
 
@@ -546,21 +548,59 @@ pub fn latest(conn: &Connection, steamid64: &str) -> AppResult<Option<CachedInve
 }
 
 /// Seconds until another refresh is allowed (min interval and 429 back-off). 0 = allowed now.
-pub fn wait_seconds(conn: &Connection, steamid64: &str) -> AppResult<i64> {
+/// Why a refresh has to wait.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WaitReason {
+    /// The last successful load was less than 5 minutes ago.
+    RecentLoad,
+    /// A failed attempt (for example a private inventory) was less than a minute ago.
+    RecentAttempt,
+    /// Steam answered 429; back off for 30 minutes.
+    RateLimited,
+}
+
+impl WaitReason {
+    pub fn to_error(self, secs: i64) -> AppError {
+        let mins = (secs + 59) / 60;
+        match self {
+            WaitReason::RecentLoad => AppError::new("too_soon", format!("Your inventory was loaded recently. You can refresh again in {mins} min.")),
+            WaitReason::RecentAttempt => AppError::new("too_soon", format!("Please wait {secs} s before trying again.")),
+            WaitReason::RateLimited => AppError::new("rate_limited", format!("Steam is limiting inventory requests. Try again in {mins} min.")),
+        }
+    }
+}
+
+/// Seconds until another load is allowed, with the longest-running reason. None = allowed now.
+pub fn wait_seconds(conn: &Connection, steamid64: &str) -> AppResult<Option<(i64, WaitReason)>> {
     let now_t = chrono::Utc::now();
     let secs_since = |iso: &str| chrono::DateTime::parse_from_rfc3339(iso).map(|t| now_t.signed_duration_since(t).num_seconds()).ok();
-    let mut wait = 0;
+    let mut wait: Option<(i64, WaitReason)> = None;
+    let mut consider = |secs: i64, reason| {
+        if secs > 0 && wait.is_none_or(|(w, _)| secs > w) {
+            wait = Some((secs, reason));
+        }
+    };
     if let Some(c) = latest(conn, steamid64)? {
         if let Some(s) = secs_since(&c.fetched_at) {
-            wait = wait.max(MIN_REFRESH_SECS - s);
+            consider(MIN_REFRESH_SECS - s, WaitReason::RecentLoad);
+        }
+    }
+    if let Some(at) = settings::get(conn, ATTEMPT_KEY)? {
+        if let Some(s) = secs_since(&at) {
+            consider(MIN_ATTEMPT_SECS - s, WaitReason::RecentAttempt);
         }
     }
     if let Some(until) = settings::get(conn, BACKOFF_KEY)? {
         if let Some(s) = secs_since(&until) {
-            wait = wait.max(-s);
+            consider(-s, WaitReason::RateLimited);
         }
     }
-    Ok(wait.max(0))
+    Ok(wait)
+}
+
+/// Records that a request is about to go to Steam, so failed attempts are spaced too.
+pub fn record_attempt(conn: &Connection) -> AppResult<()> {
+    settings::set_raw(conn, ATTEMPT_KEY, &now())
 }
 
 pub fn start_backoff(conn: &Connection) -> AppResult<()> {
@@ -655,18 +695,25 @@ mod tests {
     fn cache_roundtrip_and_refresh_window() {
         let mut conn = open_in_memory().unwrap();
         assert!(latest(&conn, OWNER).unwrap().is_none());
-        assert_eq!(wait_seconds(&conn, OWNER).unwrap(), 0);
+        assert_eq!(wait_seconds(&conn, OWNER).unwrap(), None);
+        record_attempt(&conn).unwrap();
+        let (w, why) = wait_seconds(&conn, OWNER).unwrap().unwrap();
+        assert!(w > MIN_ATTEMPT_SECS - 5 && why == WaitReason::RecentAttempt, "failed attempts are spaced");
         let items = map_page(&page(), OWNER);
         store(&mut conn, OWNER, &items, 5).unwrap();
         let c = latest(&conn, OWNER).unwrap().unwrap();
         assert_eq!(c.items, items);
-        assert!(wait_seconds(&conn, OWNER).unwrap() > MIN_REFRESH_SECS - 5);
+        let (w, why) = wait_seconds(&conn, OWNER).unwrap().unwrap();
+        assert!(w > MIN_REFRESH_SECS - 5 && why == WaitReason::RecentLoad);
         for _ in 0..4 {
             store(&mut conn, OWNER, &items, 5).unwrap();
         }
         let snaps: i64 = conn.query_row("SELECT COUNT(*) FROM inventory_snapshots", [], |r| r.get(0)).unwrap();
         assert_eq!(snaps, 3, "old snapshots are pruned");
         start_backoff(&conn).unwrap();
-        assert!(wait_seconds(&conn, OWNER).unwrap() > BACKOFF_SECS - 5);
+        let (w, why) = wait_seconds(&conn, OWNER).unwrap().unwrap();
+        assert!(w > BACKOFF_SECS - 5 && why == WaitReason::RateLimited);
+        assert_eq!(why.to_error(w).code, "rate_limited");
+        assert_eq!(WaitReason::RecentLoad.to_error(61).message, "Your inventory was loaded recently. You can refresh again in 2 min.");
     }
 }

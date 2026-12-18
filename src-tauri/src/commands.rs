@@ -103,15 +103,14 @@ pub fn inventory_get(state: State<'_, AppState>) -> Cmd<Option<steam::CachedInve
 /// Loads the inventory from Steam (at most once every 5 minutes; 30 minutes after a 429).
 #[tauri::command]
 pub async fn inventory_refresh(state: State<'_, AppState>) -> Cmd<steam::CachedInventory> {
-    let (id, wait) = with_db(&state, |c| {
+    let id = with_db(&state, |c| {
         let id = signed_in(c)?;
-        let wait = steam::wait_seconds(c, &id)?;
-        Ok((id, wait))
+        if let Some((secs, why)) = steam::wait_seconds(c, &id)? {
+            return Err(why.to_error(secs));
+        }
+        steam::record_attempt(c)?;
+        Ok(id)
     })?;
-    if wait > 0 {
-        let mins = (wait + 59) / 60;
-        return Err(AppError::new("too_soon", format!("Steam limits inventory loads. You can refresh again in {mins} min.")));
-    }
     let fetched = steam::fetch_inventory(&state.http, &id).await;
     with_db(&state, |c| {
         let (mut items, total) = match fetched {

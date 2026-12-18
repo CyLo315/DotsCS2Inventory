@@ -11,7 +11,7 @@ export function useService<T>(call: () => Promise<ServiceResult<T>>, deps: unkno
     setState((s) => ({ ...s, loading: true, error: null }));
     call()
       .then((r) => alive && setState({ data: r.data, origin: r.origin, loading: false, error: null }))
-      .catch((e: unknown) => alive && setState({ data: null, origin: null, loading: false, error: String(e) }));
+      .catch((e: unknown) => alive && setState({ data: null, origin: null, loading: false, error: e instanceof Error ? e.message : String(e) }));
     return () => {
       alive = false;
     };

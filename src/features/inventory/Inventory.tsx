@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { inventoryService } from "../../services";
-import { BackendError } from "../../services/backend";
+import { BackendError, isTauri } from "../../services/backend";
 import type { Category, InventoryItem, InventorySnapshot, Wear } from "../../services/types";
 import { WEARS } from "../../services/types";
 import { formatMoney, splitName, timeAgo } from "../../services/format";
@@ -20,11 +20,14 @@ function describe(e: unknown): { title: string; text: string } {
   const message = e instanceof Error ? e.message : String(e);
   switch (code) {
     case "inventory_private":
-      return { title: "Your Steam inventory is private", text: "Open Steam → Profile → Edit Profile → Privacy Settings and set Inventory to Public, then refresh." };
+      return {
+        title: "Steam says your inventory is private",
+        text: "Your profile can be public while the inventory is not. In Steam open Profile → Edit Profile → Privacy Settings and set Inventory to Public (it is a separate setting). Steam can take a few minutes to apply it; then press Refresh.",
+      };
     case "rate_limited":
-      return { title: "Steam is limiting requests", text: "Steam asked us to slow down. The app will wait 30 minutes before loading again; your cached items stay available." };
+      return { title: "Steam is limiting requests", text: message };
     case "too_soon":
-      return { title: "Refreshed recently", text: message };
+      return { title: "Please wait a moment", text: message };
     case "network":
     case "timeout":
     case "steam_unavailable":
@@ -93,20 +96,21 @@ export function Inventory() {
   const selected = data?.find((i) => i.assetId === selectedId) ?? null;
   const total = items.reduce((s, i) => s + i.prices.csfloat.amount, 0);
   const live = snap?.origin === "live";
+  const desktop = isTauri();
 
   return (
     <div className={`page page--split ${selected ? "has-detail" : ""}`}>
       <div className="page__main">
         <PageHeader
           title="Inventory"
-          sample={!live}
+          sample={!desktop}
           subtitle={data ? `${items.length} of ${data.length} items · ${formatMoney(total)} at sample CSFloat prices` : undefined}
           actions={
             <>
-              {live && (
+              {desktop && (
                 <span className="inv-status">
-                  <SampleBadge label="Sample prices" />
-                  <small className="muted">Items from Steam · loaded {snap?.fetchedAt ? timeAgo(snap.fetchedAt) : "never"}</small>
+                  {live && <SampleBadge label="Sample prices" />}
+                  <small className="muted">{snap?.fetchedAt ? `Items from Steam · loaded ${timeAgo(snap.fetchedAt)}` : "Not loaded from Steam yet"}</small>
                   <button className="btn" onClick={refresh} disabled={refreshing}>
                     {refreshing ? <span className="spinner" /> : <Icon name="refresh" size={15} />}
                     {refreshing ? "Loading…" : "Refresh"}
@@ -126,7 +130,7 @@ export function Inventory() {
         />
 
         {error && (
-          <div className={`notice ${error.title.startsWith("Refreshed") ? "" : "notice--error"}`}>
+          <div className={`notice ${error.title.startsWith("Please wait") ? "" : "notice--error"}`}>
             <Icon name="info" size={16} />
             <div>
               <strong>{error.title}</strong>

@@ -62,7 +62,7 @@ export function Dashboard() {
           <Icon name="info" size={16} />
           <div>
             <strong>Your inventory could not be loaded</strong>
-            <span>{error.replace(/^Error: /, "")} Open Inventory to retry.</span>
+            <span>{error} Open Inventory to retry.</span>
           </div>
         </div>
       ) : loading || !stats || !items ? (
