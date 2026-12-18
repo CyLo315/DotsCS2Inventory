@@ -1,0 +1,28 @@
+import type { InventoryItem } from "../services/types";
+import { WEAR_SHORT } from "../services/types";
+import { splitName } from "../services/format";
+import { ItemArt, PriceTag, StickerRow, Tag } from "./ui";
+
+export function ItemCard({ item, selected, onClick }: { item: InventoryItem; selected?: boolean; onClick?: () => void }) {
+  const { weapon, finish } = splitName(item.skin.name);
+  return (
+    <button className={`item-card ${selected ? "is-selected" : ""}`} onClick={onClick} style={{ ["--rarity" as string]: item.skin.rarity.color }}>
+      <div className="item-card__top">
+        <span className="item-card__wear">{WEAR_SHORT[item.wear]}</span>
+        {item.stattrak && <Tag tone="st">ST™</Tag>}
+        {item.tradableAfter && <Tag tone="warn">Trade hold</Tag>}
+      </div>
+      <ItemArt src={item.skin.image} alt={item.skin.name} rarity={item.skin.rarity} />
+      <StickerRow stickers={item.stickers} size={22} />
+      <div className="item-card__name">
+        <span className="item-card__weapon">{weapon}</span>
+        <span className="item-card__finish">{finish}</span>
+      </div>
+      <div className="item-card__foot">
+        <span className="item-card__float">{item.float.toFixed(4)}</span>
+        <PriceTag price={item.prices.csfloat} compact />
+      </div>
+      <span className="item-card__rarity" />
+    </button>
+  );
+}

@@ -1,0 +1,62 @@
+/* Design tokens: graphite surfaces, amber accent, CS2 rarity colours. */
+:root {
+  --bg: #0d0f12;
+  --bg-elev: #121519;
+  --surface: #171a1f;
+  --surface-2: #1d2127;
+  --surface-3: #252a31;
+  --border: #2a3038;
+  --border-strong: #3a414b;
+
+  --text: #ece9e4;
+  --text-2: #b7b3ad;
+  --muted: #858b93;
+
+  --accent: #f2a03d;
+  --accent-strong: #ff8a2a;
+  --accent-soft: rgba(242, 160, 61, 0.14);
+  --accent-ink: #1b1206;
+
+  --ok: #5fc48a;
+  --warn: #e7b14a;
+  --down: #e5615b;
+  --st: #cf6a32;
+
+  --steam: #2a475e;
+  --steam-hi: #66c0f4;
+  --t-side: #d9a441;
+  --ct-side: #6b9bd8;
+
+  /* CS2 rarity palette */
+  --r-consumer: #b0c3d9;
+  --r-industrial: #5e98d9;
+  --r-milspec: #4b69ff;
+  --r-restricted: #8847ff;
+  --r-classified: #d32ce6;
+  --r-covert: #eb4b4b;
+  --r-contraband: #e4ae39;
+
+  --font: "Inter Variable", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
+  --mono: "Cascadia Mono", "Consolas", ui-monospace, monospace;
+
+  --radius-sm: 6px;
+  --radius: 10px;
+  --radius-lg: 16px;
+
+  --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+  --shadow-lg: 0 24px 60px rgba(0, 0, 0, 0.5);
+
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --t-fast: 120ms;
+  --t-med: 220ms;
+
+  --sidebar-w: 232px;
+  color-scheme: dark;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --t-fast: 0ms;
+    --t-med: 0ms;
+  }
+}

@@ -1,0 +1,4 @@
+// External links used across the app. Change them here only.
+export const DISCORD_INVITE_URL = "https://discord.gg/vs67bCPBVF";
+export const STEAM_MARKET_URL = "https://steamcommunity.com/market/";
+export const CSFLOAT_URL = "https://csfloat.com/";
