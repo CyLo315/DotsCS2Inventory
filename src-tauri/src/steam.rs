@@ -230,6 +230,11 @@ pub struct SteamItem {
     pub item_type: String,
     pub type_tag: Option<String>,
     pub weapon: Option<String>,
+    #[serde(default)]
+    pub collection: Option<String>,
+    /// Agent side from the "Team" tag, e.g. "Terrorist" or "Counter-Terrorist".
+    #[serde(default)]
+    pub team: Option<String>,
     pub exterior: Option<String>,
     pub rarity: Rarity,
     pub quality: Option<String>,
@@ -415,6 +420,8 @@ pub fn map_page(page: &InvPage, steamid64: &str) -> Vec<SteamItem> {
             item_type: d.item_type.clone().unwrap_or_default(),
             type_tag: tag(d, "Type").and_then(|t| t.localized_tag_name.clone()),
             weapon: tag(d, "Weapon").and_then(|t| t.localized_tag_name.clone()),
+            collection: tag(d, "ItemSet").and_then(|t| t.localized_tag_name.clone()),
+            team: tag(d, "Team").and_then(|t| t.localized_tag_name.clone()),
             exterior: tag(d, "Exterior").and_then(|t| t.localized_tag_name.clone()),
             rarity: Rarity {
                 name: rarity_tag.and_then(|t| t.localized_tag_name.clone()).unwrap_or_default(),
@@ -666,6 +673,7 @@ mod tests {
         assert_eq!(ak.rarity.name, "Classified");
         assert_eq!(ak.rarity.color, "#d32ce6");
         assert_eq!(ak.weapon.as_deref(), Some("AK-47"));
+        assert_eq!(ak.collection.as_deref(), Some("The Phoenix Collection"));
         assert_eq!(ak.stickers.len(), 2);
         assert_eq!(ak.stickers[0].name, "Crown (Foil)");
         assert!(ak.stickers[1].image.as_deref().unwrap().starts_with("https://"));

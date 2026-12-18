@@ -87,6 +87,25 @@ pub struct Loadout {
     pub budget_cents: i64,
     pub initialized: bool,
     pub slots: Vec<SlotPick>,
+    /// Optional spending limit per slot.
+    pub slot_budgets: Vec<SlotBudget>,
+}
+
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct SlotBudget {
+    pub slot_id: String,
+    pub budget_cents: i64,
+}
+
+#[derive(Debug, Serialize, Clone, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct LoadoutSummary {
+    pub id: i64,
+    pub name: String,
+    pub budget_cents: i64,
+    pub slot_count: i64,
+    pub updated_at: String,
 }
 
 fn valid_slot_id(slot_id: &str) -> AppResult<()> {
@@ -98,19 +117,74 @@ pub fn first_loadout_id(conn: &Connection) -> AppResult<i64> {
     Ok(conn.query_row("SELECT id FROM loadouts ORDER BY id LIMIT 1", [], |r| r.get(0))?)
 }
 
-#[allow(dead_code)] // multiple loadouts arrive in Phase 5
-pub fn create_loadout(conn: &Connection, name: &str) -> AppResult<i64> {
+fn valid_name(name: &str) -> AppResult<&str> {
     let name = name.trim();
-    if name.is_empty() || name.len() > 60 {
+    if name.is_empty() || name.chars().count() > 60 {
         return Err(AppError::invalid("Loadout name must be 1 to 60 characters"));
     }
+    Ok(name)
+}
+
+pub fn list_loadouts(conn: &Connection) -> AppResult<Vec<LoadoutSummary>> {
+    let mut stmt = conn.prepare(
+        "SELECT l.id, l.name, l.budget_cents, (SELECT COUNT(*) FROM loadout_slots s WHERE s.loadout_id = l.id), l.updated_at
+         FROM loadouts l ORDER BY l.id",
+    )?;
+    let rows = stmt.query_map([], |r| {
+        Ok(LoadoutSummary { id: r.get(0)?, name: r.get(1)?, budget_cents: r.get(2)?, slot_count: r.get(3)?, updated_at: r.get(4)? })
+    })?;
+    Ok(rows.collect::<Result<_, _>>()?)
+}
+
+pub fn create_loadout(conn: &Connection, name: &str) -> AppResult<i64> {
+    let name = valid_name(name)?;
     let ts = now();
     conn.execute("INSERT INTO loadouts (name, created_at, updated_at) VALUES (?1, ?2, ?2)", params![name, ts])?;
     Ok(conn.last_insert_rowid())
 }
 
-#[allow(dead_code)] // multiple loadouts arrive in Phase 5
+pub fn rename_loadout(conn: &Connection, id: i64, name: &str) -> AppResult<()> {
+    let name = valid_name(name)?;
+    if conn.execute("UPDATE loadouts SET name = ?1, updated_at = ?2 WHERE id = ?3", params![name, now(), id])? == 0 {
+        return Err(AppError::not_found("Loadout not found"));
+    }
+    Ok(())
+}
+
+/// Copies a loadout with its slots and slot budgets; returns the new id.
+pub fn duplicate_loadout(conn: &mut Connection, id: i64, name: &str) -> AppResult<i64> {
+    let name = valid_name(name)?.to_string();
+    let tx = conn.transaction()?;
+    let ts = now();
+    let n = tx.execute(
+        "INSERT INTO loadouts (name, budget_cents, initialized, created_at, updated_at)
+         SELECT ?1, budget_cents, initialized, ?2, ?2 FROM loadouts WHERE id = ?3",
+        params![name, ts, id],
+    )?;
+    if n == 0 {
+        return Err(AppError::not_found("Loadout not found"));
+    }
+    let new_id = tx.last_insert_rowid();
+    tx.execute(
+        "INSERT INTO loadout_slots (loadout_id, slot_id, owned, asset_id, catalog_id)
+         SELECT ?1, slot_id, owned, asset_id, catalog_id FROM loadout_slots WHERE loadout_id = ?2",
+        params![new_id, id],
+    )?;
+    tx.execute(
+        "INSERT INTO loadout_slot_budgets (loadout_id, slot_id, budget_cents)
+         SELECT ?1, slot_id, budget_cents FROM loadout_slot_budgets WHERE loadout_id = ?2",
+        params![new_id, id],
+    )?;
+    tx.commit()?;
+    Ok(new_id)
+}
+
+/// Deletes a loadout; the last remaining one cannot be deleted.
 pub fn delete_loadout(conn: &Connection, id: i64) -> AppResult<()> {
+    let count: i64 = conn.query_row("SELECT COUNT(*) FROM loadouts", [], |r| r.get(0))?;
+    if count <= 1 {
+        return Err(AppError::invalid("Keep at least one loadout"));
+    }
     if conn.execute("DELETE FROM loadouts WHERE id = ?1", [id])? == 0 {
         return Err(AppError::not_found("Loadout not found"));
     }
@@ -132,7 +206,11 @@ pub fn get_loadout(conn: &Connection, id: i64) -> AppResult<Loadout> {
             Ok(SlotPick { slot_id: r.get(0)?, pick })
         })?
         .collect::<Result<_, _>>()?;
-    Ok(Loadout { id, name, budget_cents, initialized, slots })
+    let mut stmt = conn.prepare("SELECT slot_id, budget_cents FROM loadout_slot_budgets WHERE loadout_id = ?1 ORDER BY slot_id")?;
+    let slot_budgets = stmt
+        .query_map([id], |r| Ok(SlotBudget { slot_id: r.get(0)?, budget_cents: r.get(1)? }))?
+        .collect::<Result<_, _>>()?;
+    Ok(Loadout { id, name, budget_cents, initialized, slots, slot_budgets })
 }
 
 fn write_slot(conn: &Connection, loadout_id: i64, slot_id: &str, pick: Option<&Pick>) -> AppResult<()> {
@@ -191,6 +269,26 @@ pub fn set_budget(conn: &Connection, loadout_id: i64, budget_cents: i64) -> AppR
         return Err(AppError::not_found("Loadout not found"));
     }
     Ok(())
+}
+
+/// Sets or clears (None) the spending limit for one slot.
+pub fn set_slot_budget(conn: &Connection, loadout_id: i64, slot_id: &str, budget_cents: Option<i64>) -> AppResult<()> {
+    valid_slot_id(slot_id)?;
+    match budget_cents {
+        Some(c) if !(0..=100_000_000_00).contains(&c) => Err(AppError::invalid("Budget is out of range")),
+        Some(c) => {
+            conn.execute(
+                "INSERT INTO loadout_slot_budgets (loadout_id, slot_id, budget_cents) VALUES (?1, ?2, ?3)
+                 ON CONFLICT (loadout_id, slot_id) DO UPDATE SET budget_cents = excluded.budget_cents",
+                params![loadout_id, slot_id, c],
+            )?;
+            Ok(())
+        }
+        None => {
+            conn.execute("DELETE FROM loadout_slot_budgets WHERE loadout_id = ?1 AND slot_id = ?2", params![loadout_id, slot_id])?;
+            Ok(())
+        }
+    }
 }
 
 // ---------- Wishlist ----------
@@ -481,6 +579,43 @@ mod tests {
         let other = create_loadout(&conn, "Budget build").unwrap();
         delete_loadout(&conn, other).unwrap();
         assert_eq!(get_loadout(&conn, other).unwrap_err().code, "not_found");
+    }
+
+    #[test]
+    fn multiple_loadouts_rename_duplicate_delete() {
+        let mut conn = open_in_memory().unwrap();
+        let main = first_loadout_id(&conn).unwrap();
+        set_slot(&mut conn, main, "t-r2", Some(&Pick::Owned { asset_id: "a1".into() })).unwrap();
+        set_slot(&mut conn, main, "ct-knife", Some(&Pick::Market { skin_id: "k1".into() })).unwrap();
+        set_slot_budget(&conn, main, "ct-knife", Some(300_00)).unwrap();
+        set_budget(&conn, main, 900_00).unwrap();
+
+        let copy = duplicate_loadout(&mut conn, main, "Main (copy)").unwrap();
+        let c = get_loadout(&conn, copy).unwrap();
+        let m = get_loadout(&conn, main).unwrap();
+        assert_eq!((c.slots.clone(), c.slot_budgets.clone(), c.budget_cents), (m.slots.clone(), m.slot_budgets.clone(), m.budget_cents));
+        assert_eq!(c.name, "Main (copy)");
+
+        // Copies are independent.
+        set_slot(&mut conn, copy, "t-r2", None).unwrap();
+        assert_eq!(get_loadout(&conn, main).unwrap().slots.len(), 2);
+
+        rename_loadout(&conn, copy, "  Budget build ").unwrap();
+        assert_eq!(get_loadout(&conn, copy).unwrap().name, "Budget build");
+        assert!(rename_loadout(&conn, copy, "   ").is_err());
+        assert_eq!(rename_loadout(&conn, 999, "x").unwrap_err().code, "not_found");
+
+        let list = list_loadouts(&conn).unwrap();
+        assert_eq!(list.iter().map(|l| (l.name.as_str(), l.slot_count)).collect::<Vec<_>>(), vec![("Main", 2), ("Budget build", 1)]);
+
+        set_slot_budget(&conn, main, "ct-knife", None).unwrap();
+        assert!(get_loadout(&conn, main).unwrap().slot_budgets.is_empty());
+        assert!(set_slot_budget(&conn, main, "ct-knife", Some(-5)).is_err());
+
+        delete_loadout(&conn, copy).unwrap();
+        assert_eq!(delete_loadout(&conn, main).unwrap_err().code, "invalid_input", "the last loadout stays");
+        let budgets: i64 = conn.query_row("SELECT COUNT(*) FROM loadout_slot_budgets WHERE loadout_id = ?1", [copy], |r| r.get(0)).unwrap();
+        assert_eq!(budgets, 0, "slot budgets are deleted with their loadout");
     }
 
     #[test]

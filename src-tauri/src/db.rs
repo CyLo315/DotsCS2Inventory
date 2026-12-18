@@ -7,6 +7,7 @@ use std::path::Path;
 const MIGRATIONS: &[(i64, &str)] = &[
     (1, include_str!("../migrations/0001_init.sql")),
     (2, include_str!("../migrations/0002_steam.sql")),
+    (3, include_str!("../migrations/0003_loadouts.sql")),
 ];
 
 pub fn now() -> String {
@@ -79,7 +80,7 @@ mod tests {
         let conn = open_in_memory().unwrap();
         for t in [
             "accounts", "settings", "item_catalog", "inventory_items", "inventory_snapshots", "prices", "loadouts",
-            "loadout_slots", "wishlists", "wishlist_items", "sticker_crafts", "discord_prompt_state",
+            "loadout_slots", "loadout_slot_budgets", "wishlists", "wishlist_items", "sticker_crafts", "discord_prompt_state",
         ] {
             let n: i64 = conn
                 .query_row("SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = ?1", [t], |r| r.get(0))

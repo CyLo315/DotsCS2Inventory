@@ -3,7 +3,7 @@ use crate::catalog::{self, CatalogSkin, CatalogStatus, CatalogSticker};
 use crate::error::{AppError, AppResult};
 use crate::secrets::{self, SecretName};
 use crate::settings;
-use crate::store::{self, Account, Loadout, Pick, SlotPick, StickerCraft, WishlistItem};
+use crate::store::{self, Account, Loadout, LoadoutSummary, Pick, SlotPick, StickerCraft, WishlistItem};
 use crate::{steam, steam_auth};
 use crate::AppState;
 use serde::Serialize;
@@ -140,6 +140,15 @@ pub fn discord_set(state: State<'_, AppState>, status: String) -> Cmd<()> {
     with_db(&state, |c| store::set_discord_status(c, &status))
 }
 
+/// Reads a whitelisted setting (null if unset).
+#[tauri::command]
+pub fn settings_get(state: State<'_, AppState>, key: String) -> Cmd<Option<String>> {
+    if !settings::READABLE.contains(&key.as_str()) {
+        return Err(AppError::invalid(format!("Setting '{key}' cannot be read from the app")));
+    }
+    with_db(&state, |c| settings::get(c, &key))
+}
+
 #[tauri::command]
 pub fn settings_set(state: State<'_, AppState>, key: String, value: String) -> Cmd<()> {
     with_db(&state, |c| settings::set(c, &key, &value))
@@ -236,6 +245,45 @@ pub fn loadout_set_budget(state: State<'_, AppState>, loadout_id: Option<i64>, b
     with_db(&state, |c| {
         let id = self::loadout_id(c, loadout_id)?;
         store::set_budget(c, id, budget_cents)
+    })
+}
+
+#[tauri::command]
+pub fn loadout_list(state: State<'_, AppState>) -> Cmd<Vec<LoadoutSummary>> {
+    with_db(&state, |c| store::list_loadouts(c))
+}
+
+#[tauri::command]
+pub fn loadout_create(state: State<'_, AppState>, name: String) -> Cmd<Loadout> {
+    with_db(&state, |c| {
+        let id = store::create_loadout(c, &name)?;
+        store::get_loadout(c, id)
+    })
+}
+
+#[tauri::command]
+pub fn loadout_rename(state: State<'_, AppState>, loadout_id: i64, name: String) -> Cmd<()> {
+    with_db(&state, |c| store::rename_loadout(c, loadout_id, &name))
+}
+
+#[tauri::command]
+pub fn loadout_duplicate(state: State<'_, AppState>, loadout_id: i64, name: String) -> Cmd<Loadout> {
+    with_db(&state, |c| {
+        let id = store::duplicate_loadout(c, loadout_id, &name)?;
+        store::get_loadout(c, id)
+    })
+}
+
+#[tauri::command]
+pub fn loadout_delete(state: State<'_, AppState>, loadout_id: i64) -> Cmd<()> {
+    with_db(&state, |c| store::delete_loadout(c, loadout_id))
+}
+
+#[tauri::command]
+pub fn loadout_set_slot_budget(state: State<'_, AppState>, loadout_id: i64, slot_id: String, budget_cents: Option<i64>) -> Cmd<Loadout> {
+    with_db(&state, |c| {
+        store::set_slot_budget(c, loadout_id, &slot_id, budget_cents)?;
+        store::get_loadout(c, loadout_id)
     })
 }
 

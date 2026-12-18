@@ -21,6 +21,9 @@ fn validate(key: &str, value: &str) -> AppResult<()> {
     match key {
         "currency" if ["USD", "EUR", "GBP", "CAD", "AUD"].contains(&value) => Ok(()),
         "currency" => Err(AppError::invalid(format!("Unsupported currency '{value}'"))),
+        // UI preferences stored as a small JSON object.
+        "inventory_filters" if value.len() <= 4096 && serde_json::from_str::<serde_json::Value>(value).is_ok_and(|v| v.is_object()) => Ok(()),
+        "inventory_filters" => Err(AppError::invalid("Filters must be a JSON object up to 4 KB")),
         _ => Err(AppError::invalid(format!("Setting '{key}' cannot be changed from the app"))),
     }
 }
@@ -30,6 +33,9 @@ pub fn set(conn: &Connection, key: &str, value: &str) -> AppResult<()> {
     validate(key, value)?;
     set_raw(conn, key, value)
 }
+
+/// Keys the UI may read back with `settings_get`.
+pub const READABLE: &[&str] = &["currency", "inventory_filters"];
 
 pub fn currency(conn: &Connection) -> AppResult<String> {
     Ok(get(conn, "currency")?.unwrap_or_else(|| "USD".into()))
@@ -48,6 +54,15 @@ mod tests {
         assert_eq!(currency(&conn).unwrap(), "EUR");
         set(&conn, "currency", "GBP").unwrap();
         assert_eq!(get(&conn, "currency").unwrap().as_deref(), Some("GBP"));
+    }
+
+    #[test]
+    fn stores_inventory_filters_as_json() {
+        let conn = open_in_memory().unwrap();
+        set(&conn, "inventory_filters", r#"{"view":"list","sort":"float-asc"}"#).unwrap();
+        assert!(get(&conn, "inventory_filters").unwrap().unwrap().contains("float-asc"));
+        assert!(set(&conn, "inventory_filters", "[1,2]").is_err());
+        assert!(set(&conn, "inventory_filters", &format!("{{\"x\":\"{}\"}}", "a".repeat(5000))).is_err());
     }
 
     #[test]
