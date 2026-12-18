@@ -10,6 +10,8 @@ pub enum Provider {
     Steam,
     Csfloat,
     Catalog,
+    /// Steam's image CDN (skin artwork for colour analysis).
+    Images,
 }
 
 impl Provider {
@@ -19,6 +21,7 @@ impl Provider {
             Provider::Steam => Duration::from_secs(3),
             Provider::Csfloat => Duration::from_millis(1500),
             Provider::Catalog => Duration::from_millis(250),
+            Provider::Images => Duration::from_millis(150),
         }
     }
     fn index(self) -> usize {
@@ -29,12 +32,12 @@ impl Provider {
 const MAX_BODY_BYTES: usize = 64 * 1024 * 1024;
 
 pub struct RateLimiter {
-    last: [Mutex<Option<Instant>>; 3],
+    last: [Mutex<Option<Instant>>; 4],
 }
 
 impl Default for RateLimiter {
     fn default() -> Self {
-        Self { last: [Mutex::new(None), Mutex::new(None), Mutex::new(None)] }
+        Self { last: [Mutex::new(None), Mutex::new(None), Mutex::new(None), Mutex::new(None)] }
     }
 }
 
@@ -110,6 +113,21 @@ impl Http {
             return Err(AppError::validation("Response is too large"));
         }
         Ok((status, String::from_utf8_lossy(&bytes).into_owned()))
+    }
+
+    /// GET raw bytes (images), failing on non-2xx.
+    pub async fn get_bytes(&self, provider: Provider, url: &str) -> AppResult<Vec<u8>> {
+        self.limiter.acquire(provider).await;
+        let resp = self.client.get(url).send().await?;
+        let status = resp.status();
+        if !status.is_success() {
+            return Err(AppError::new("http_status", format!("Image request answered HTTP {}", status.as_u16())));
+        }
+        let bytes = resp.bytes().await?;
+        if bytes.len() > 8 * 1024 * 1024 {
+            return Err(AppError::validation("Image is too large"));
+        }
+        Ok(bytes.to_vec())
     }
 
     /// POST a form and return status and body text.

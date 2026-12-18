@@ -348,6 +348,11 @@ fn skin_from_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<CatalogSkin> {
     })
 }
 
+/// Image URL of a catalogue entry.
+pub fn image_for(conn: &Connection, id: &str) -> AppResult<Option<String>> {
+    Ok(conn.query_row("SELECT image FROM item_catalog WHERE id = ?1", [id], |r| r.get::<_, Option<String>>(0)).optional()?.flatten())
+}
+
 /// Exact-name lookup used to attach catalogue data to inventory items.
 pub fn find_skin_by_name(conn: &Connection, name: &str) -> AppResult<Option<CatalogSkin>> {
     Ok(conn

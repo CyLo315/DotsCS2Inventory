@@ -9,6 +9,7 @@ const MIGRATIONS: &[(i64, &str)] = &[
     (2, include_str!("../migrations/0002_steam.sql")),
     (3, include_str!("../migrations/0003_loadouts.sql")),
     (4, include_str!("../migrations/0004_prices.sql")),
+    (5, include_str!("../migrations/0005_palettes.sql")),
 ];
 
 pub fn now() -> String {

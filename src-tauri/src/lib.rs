@@ -4,6 +4,7 @@ mod db;
 mod error;
 mod http;
 mod inspect;
+mod palette;
 mod prices;
 mod secrets;
 mod settings;
@@ -110,6 +111,8 @@ pub fn run() {
             commands::price_csfloat,
             commands::csfloat_listings,
             commands::csfloat_sales,
+            commands::palettes_get,
+            commands::palettes_analyse,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

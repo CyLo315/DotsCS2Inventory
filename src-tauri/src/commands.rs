@@ -4,7 +4,7 @@ use crate::error::{AppError, AppResult};
 use crate::secrets::{self, SecretName};
 use crate::settings;
 use crate::store::{self, Account, Loadout, LoadoutSummary, Pick, SlotPick, StickerCraft, WishlistItem};
-use crate::{prices, steam, steam_auth};
+use crate::{palette, prices, steam, steam_auth};
 use crate::AppState;
 use serde::Serialize;
 use tauri::State;
@@ -429,4 +429,52 @@ pub async fn csfloat_sales(state: State<'_, AppState>, name: String) -> Cmd<pric
         }
     }
     page
+}
+
+// ---------- Colour palettes (matching engine) ----------
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PaletteBatch {
+    palettes: std::collections::HashMap<String, Vec<palette::PaletteColor>>,
+    failed: Vec<(String, String)>,
+    analysed_total: i64,
+}
+
+/// Cached palettes for the given catalogue ids (no network).
+#[tauri::command]
+pub fn palettes_get(state: State<'_, AppState>, ids: Vec<String>) -> Cmd<PaletteBatch> {
+    if ids.len() > 5000 {
+        return Err(AppError::invalid("Too many skins"));
+    }
+    with_db(&state, |c| Ok(PaletteBatch { palettes: palette::get_many(c, &ids)?, failed: vec![], analysed_total: palette::count(c)? }))
+}
+
+/// Analyses up to 40 skins that have no palette yet (downloads small images from Steam's CDN, one at a time).
+#[tauri::command]
+pub async fn palettes_analyse(state: State<'_, AppState>, ids: Vec<String>) -> Cmd<PaletteBatch> {
+    if ids.len() > 40 {
+        return Err(AppError::invalid("At most 40 skins per batch"));
+    }
+    let todo: Vec<(String, Option<String>)> = with_db(&state, |c| {
+        let have = palette::get_many(c, &ids)?;
+        ids.iter().filter(|id| !have.contains_key(*id)).map(|id| Ok((id.clone(), catalog::image_for(c, id)?))).collect()
+    })?;
+    let mut palettes = std::collections::HashMap::new();
+    let mut failed = Vec::new();
+    for (id, image) in todo {
+        let result = match image {
+            Some(url) => palette::analyse(&state.http, &url).await,
+            None => Err(AppError::not_found("Skin not in the catalogue")),
+        };
+        match result {
+            Ok(colors) => {
+                with_db(&state, |c| palette::store(c, &id, &colors))?;
+                palettes.insert(id, colors);
+            }
+            Err(e) => failed.push((id, e.message)),
+        }
+    }
+    let analysed_total = with_db(&state, |c| palette::count(c))?;
+    Ok(PaletteBatch { palettes, failed, analysed_total })
 }
