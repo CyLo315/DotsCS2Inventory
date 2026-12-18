@@ -11,6 +11,17 @@ export function formatPrice(p: Price) {
   return formatMoney(p.amount, p.currency);
 }
 
+/** Amount with an explicit currency code, e.g. "$2.30 USD". */
+export function priceLabel(p: Price) {
+  return `${formatMoney(p.amount, p.currency)} ${p.currency}`;
+}
+
+/** Plain-language description of where a price came from. */
+export function priceTooltip(p: Price) {
+  const base = `${p.source} ${p.priceType}, ${p.currency}, retrieved ${timeAgo(p.fetchedAt)} (${p.freshness}).`;
+  return p.isSample ? `${base} Sample price for the prototype, not real market data.` : base;
+}
+
 export function timeAgo(iso: string) {
   const mins = Math.round((Date.now() - new Date(iso).getTime()) / 60_000);
   if (mins < 1) return "just now";

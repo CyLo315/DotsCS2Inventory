@@ -1,7 +1,7 @@
 // Small reusable building blocks.
 import { useEffect, useState, type ReactNode } from "react";
 import type { AppliedSticker, Price, Rarity } from "../services/types";
-import { formatPrice, timeAgo } from "../services/format";
+import { priceLabel, priceTooltip, timeAgo } from "../services/format";
 import { Icon } from "./Icon";
 
 export function SampleBadge({ label = "Sample data" }: { label?: string }) {
@@ -67,19 +67,20 @@ export function Tag({ children, tone = "neutral" }: { children: ReactNode; tone?
 
 /** Price with its source, type, currency, age and freshness always visible. */
 export function PriceTag({ price, compact = false }: { price: Price; compact?: boolean }) {
-  const meta = `${price.source} · ${price.priceType} · ${price.currency} · ${timeAgo(price.fetchedAt)} · ${price.freshness}${price.isSample ? " · sample" : ""}`;
   if (compact) {
     return (
-      <span className="price price--compact" title={meta}>
-        <span className="price__amount">{formatPrice(price)}</span>
-        <span className="price__src">{price.source === "CSFloat" ? "CSF" : "STM"}</span>
-        {price.isSample && <span className="price__sample-tag">sample</span>}
+      <span className="price price--compact" title={priceTooltip(price)}>
+        <span className="price__amount">{priceLabel(price)}</span>
+        <span className="price__line">
+          <span className="price__src">{price.source === "CSFloat" ? "CSFloat" : "Steam"}</span>
+          {price.isSample && <span className="price__sample-tag">sample</span>}
+        </span>
       </span>
     );
   }
   return (
-    <div className="price">
-      <div className="price__amount">{formatPrice(price)}</div>
+    <div className="price" title={priceTooltip(price)}>
+      <div className="price__amount">{priceLabel(price)}</div>
       <div className="price__meta">
         <span className="price__source">{price.source}</span>
         <span>{price.priceType}</span>
