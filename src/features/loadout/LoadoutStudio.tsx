@@ -1,20 +1,15 @@
 import { useEffect, useMemo, useState } from "react";
-import { catalogService, inventoryService, marketService } from "../../services";
+import { catalogService, inventoryService, loadoutService, marketService } from "../../services";
 import { useService } from "../../services/useService";
-import type { CatalogSkin, InventoryItem, Price } from "../../services/types";
+import type { CatalogSkin, InventoryItem, LoadoutState, Pick, Price } from "../../services/types";
 import { formatMoney, splitName } from "../../services/format";
-import { readJson, writeJson } from "../../services/storage";
 import { ItemArt, Loading, Modal, PageHeader, PriceTag, Segmented, Tag } from "../../components/ui";
 import { Icon } from "../../components/Icon";
 import { GROUPS, SLOTS, type Side, type Slot } from "./slots";
 
-/** A slot holds either an owned item or a market skin the user does not own yet. */
-type Pick = { kind: "owned"; assetId: string } | { kind: "market"; skinId: string };
-type Picks = Record<string, Pick | undefined>;
+type Picks = Record<string, Pick>;
 
 type Resolved = { skin: CatalogSkin; owned: boolean; price: Price | null; item?: InventoryItem; wear?: string };
-
-const KEY = "dots.loadout.v1";
 
 function fits(slot: Slot, skin: CatalogSkin) {
   if (slot.category) return skin.category === slot.category;
@@ -25,13 +20,26 @@ export function LoadoutStudio() {
   const inv = useService(() => inventoryService.getInventory(), []);
   const cat = useService(() => catalogService.getSkins(), []);
   const [side, setSide] = useState<Side>("T");
-  const [picks, setPicks] = useState<Picks | null>(() => readJson<Picks>(KEY));
-  const [budget, setBudget] = useState(1500);
+  const [loadout, setLoadout] = useState<LoadoutState | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+
+  useEffect(() => {
+    loadoutService.get().then(setLoadout).catch((e) => setSaveError(String(e.message ?? e)));
+  }, []);
+
+  const picks: Picks | undefined = loadout?.picks;
+  const budget = (loadout?.budgetCents ?? 150000) / 100;
+  const persist = (p: Promise<LoadoutState>) =>
+    p.then((l) => { setLoadout(l); setSaveError(null); }).catch((e) => setSaveError(e instanceof Error ? e.message : String(e)));
+  const setBudget = (value: number) => {
+    if (loadout) setLoadout({ ...loadout, budgetCents: Math.round(value * 100) });
+    loadoutService.setBudget(Math.round(value * 100)).catch((e) => setSaveError(String(e.message ?? e)));
+  };
   const [editing, setEditing] = useState<Slot | null>(null);
 
   // First visit: equip the most valuable owned item per slot, else the cheapest market skin.
   useEffect(() => {
-    if (picks || !inv.data || !cat.data) return;
+    if (!loadout || loadout.initialized || !inv.data || !cat.data) return;
     const auto: Picks = {};
     for (const s of [...SLOTS.T, ...SLOTS.CT]) {
       const best = inv.data.filter((i) => fits(s, i.skin)).sort((a, b) => b.prices.csfloat.amount - a.prices.csfloat.amount)[0];
@@ -46,12 +54,8 @@ export function LoadoutStudio() {
         .sort((a, b) => a.l!.price.amount - b.l!.price.amount)[0];
       if (cheapest) auto[s.id] = { kind: "market", skinId: cheapest.k.id };
     }
-    setPicks(auto);
-  }, [inv.data, cat.data, picks]);
-
-  useEffect(() => {
-    if (picks) writeJson(KEY, picks);
-  }, [picks]);
+    persist(loadoutService.replace(auto));
+  }, [inv.data, cat.data, loadout]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const resolve = (p: Pick | undefined): Resolved | null => {
     if (!p) return null;
@@ -73,7 +77,7 @@ export function LoadoutStudio() {
   const ownedValue = Object.values(resolved).reduce((s, r) => s + (r && r.owned ? r.price?.amount ?? 0 : 0), 0);
   const pct = Math.min(100, (cost / Math.max(budget, 1)) * 100);
 
-  if (inv.loading || cat.loading) return <div className="page"><PageHeader title="Loadout Studio" /><Loading /></div>;
+  if (inv.loading || cat.loading || !loadout) return <div className="page"><PageHeader title="Loadout Studio" /><Loading /></div>;
 
   return (
     <div className="page">
@@ -106,6 +110,7 @@ export function LoadoutStudio() {
         </div>
         <small className="muted">{cost > budget ? `${formatMoney(cost - budget)} over budget` : `${formatMoney(budget - cost)} left`} · cheapest sample listings across Steam and CSFloat</small>
       </section>
+      {saveError && <p className="form-error">Could not save the loadout: {saveError}</p>}
 
       <div className={`loadout loadout--${side.toLowerCase()}`}>
         {GROUPS.map((g) => {
@@ -147,7 +152,7 @@ export function LoadoutStudio() {
           market={(cat.data ?? []).filter((s) => fits(editing, s))}
           current={picks?.[editing.id]}
           onPick={(p) => {
-            setPicks({ ...picks, [editing.id]: p });
+            persist(loadoutService.setSlot(editing.id, p ?? null));
             setEditing(null);
           }}
           onClose={() => setEditing(null)}

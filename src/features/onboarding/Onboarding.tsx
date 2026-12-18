@@ -1,7 +1,6 @@
 import { useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { useSession } from "../../app/session";
-import { steamService } from "../../services";
 import { openExternal } from "../../services/external";
 import { DISCORD_INVITE_URL } from "../../config/links";
 import { Icon } from "../../components/Icon";
@@ -13,23 +12,26 @@ const HERO = ["AWP | Dragon Lore", "★ Karambit | Doppler", "AK-47 | Fire Serpe
   .filter((s) => !!s);
 
 export function Onboarding() {
-  const { profile, discordStepDone, completeSteamSignIn, finishDiscordStep } = useSession();
+  const { profile, discordStepDone, loading, signIn: doSignIn, setDiscord } = useSession();
   const [signingIn, setSigningIn] = useState(false);
   const navigate = useNavigate();
 
+  if (loading) return null;
   if (profile && discordStepDone) return <Navigate to="/dashboard" replace />;
   const step = profile ? 2 : 1;
 
   const signIn = async () => {
     setSigningIn(true);
-    const { data } = await steamService.signIn();
-    completeSteamSignIn(data);
-    setSigningIn(false);
+    try {
+      await doSignIn();
+    } finally {
+      setSigningIn(false);
+    }
   };
 
   const finish = async (join: boolean) => {
     if (join) await openExternal(DISCORD_INVITE_URL);
-    finishDiscordStep(join);
+    await setDiscord(join ? "joined" : "later");
     navigate("/dashboard");
   };
 

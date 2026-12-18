@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { catalogService } from "../../services";
+import { catalogService, craftService } from "../../services";
 import { useService } from "../../services/useService";
-import type { CatalogSkin, Sticker } from "../../services/types";
+import type { CatalogSkin, Sticker, StickerCraft } from "../../services/types";
 import { formatMoney } from "../../services/format";
 import { sampleStickerPrice } from "../../mocks/sampleData";
 import { ItemArt, Loading, Modal, PageHeader, RarityTag, SearchInput } from "../../components/ui";
@@ -34,8 +34,49 @@ export function SkinWorkshop() {
   useEffect(() => {
     const s = stickers.data;
     if (!s?.length) return;
-    setPlaced((prev) => (prev.some(Boolean) ? prev : [{ sticker: s[0], scrape: 0 }, null, { sticker: s[3], scrape: 0 }, null, null]));
+    const byName = (n: string, i: number) => s.find((x) => x.name === n) ?? s[i];
+    setPlaced((prev) =>
+      prev.some(Boolean)
+        ? prev
+        : [{ sticker: byName("Sticker | Crown (Foil)", 0), scrape: 0 }, null, { sticker: byName("Sticker | Titan (Holo) | Katowice 2014", 3), scrape: 0 }, null, null],
+    );
   }, [stickers.data]);
+
+  const [crafts, setCrafts] = useState<StickerCraft[]>([]);
+  const [craftName, setCraftName] = useState("");
+  const [craftMsg, setCraftMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  useEffect(() => {
+    craftService.list().then(setCrafts).catch((e) => setCraftMsg({ ok: false, text: String(e.message ?? e) }));
+  }, []);
+
+  const saveCraft = async () => {
+    if (!skin) return;
+    try {
+      const slots = placed.flatMap((p, slot) => (p ? [{ slot, stickerId: p.sticker.id, scrape: p.scrape }] : []));
+      await craftService.save({ name: craftName.trim() || skin.name, catalogId: skin.id, slots });
+      setCrafts(await craftService.list());
+      setCraftName("");
+      setCraftMsg({ ok: true, text: "Craft saved." });
+    } catch (e) {
+      setCraftMsg({ ok: false, text: e instanceof Error ? e.message : String(e) });
+    }
+  };
+
+  const loadCraft = (c: StickerCraft) => {
+    const all = stickers.data ?? [];
+    setSkinId(c.catalogId);
+    const next: Placed[] = [null, null, null, null, null];
+    for (const s of c.slots) {
+      const st = all.find((x) => x.id === s.stickerId);
+      if (st && s.slot < 5) next[s.slot] = { sticker: st, scrape: s.scrape };
+    }
+    setPlaced(next);
+  };
+
+  const deleteCraft = async (id: string) => {
+    await craftService.remove(id);
+    setCrafts(await craftService.list());
+  };
 
   const total = placed.reduce((s, p) => s + (p ? sampleStickerPrice(p.sticker) : 0), 0);
   const slotCount = skin?.category === "Pistols" ? 4 : 5;
@@ -125,6 +166,25 @@ export function SkinWorkshop() {
               );
             })}
           </ol>
+          <div className="crafts">
+            <span className="label">Saved crafts</span>
+            <div className="craft-save">
+              <input placeholder="Craft name" value={craftName} maxLength={60} onChange={(e) => setCraftName(e.target.value)} />
+              <button className="btn btn--primary" onClick={saveCraft}>Save</button>
+            </div>
+            {craftMsg && <span className={craftMsg.ok ? "form-ok" : "form-error"}>{craftMsg.text}</span>}
+            {crafts.length > 0 && (
+              <ul className="craft-list">
+                {crafts.map((c) => (
+                  <li key={c.id}>
+                    <button className="link-btn" onClick={() => loadCraft(c)}>{c.name}</button>
+                    <small className="muted">{c.slots.length} stickers</small>
+                    <button className="icon-btn" aria-label="Delete craft" onClick={() => deleteCraft(c.id)}><Icon name="trash" size={14} /></button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
           <div className="workshop__total">
             <span className="label">Sticker cost</span>
             <strong>{formatMoney(total)}</strong>
@@ -142,10 +202,13 @@ export function SkinWorkshop() {
 
 function StickerPicker({ stickers, slot, onPick, onClose }: { stickers: Sticker[]; slot: number; onPick: (s: Sticker) => void; onClose: () => void }) {
   const [q, setQ] = useState("");
-  const list = stickers.filter((s) => s.name.toLowerCase().includes(q.toLowerCase()));
+  const PAGE = 120;
+  const matches = stickers.filter((s) => s.name.toLowerCase().includes(q.toLowerCase()));
+  const list = matches.slice(0, PAGE);
   return (
     <Modal title={`Sticker for slot ${slot + 1}`} onClose={onClose} wide>
       <SearchInput value={q} onChange={setQ} placeholder="Search stickers, teams, events" />
+      {matches.length > PAGE && <span className="picker-note">Showing {PAGE} of {matches.length.toLocaleString()} stickers. Search to narrow down.</span>}
       <div className="sticker-grid">
         {list.map((s) => (
           <button key={s.id} className="sticker-tile" onClick={() => onPick(s)} style={{ ["--rarity" as string]: s.rarity.color }}>

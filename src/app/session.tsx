@@ -1,61 +1,73 @@
-// Onboarding and settings state. Steam sign-in is required before the main app unlocks.
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
-import type { Currency, SteamProfile } from "../services/types";
-import { readJson, removeKey, writeJson } from "../services/storage";
+// Onboarding and account state, loaded from the backend. Steam sign-in is required before the main app unlocks.
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import type { Currency, DiscordStatus, SessionState, SteamProfile } from "../services/types";
+import { sessionService } from "../services";
 import { sampleProfile } from "../mocks/sampleData";
 
-type Session = {
-  profile: SteamProfile | null;
+type SessionApi = SessionState & {
+  loading: boolean;
   discordStepDone: boolean;
   discordJoined: boolean;
-  currency: Currency;
+  signIn: () => Promise<SteamProfile>;
+  setDiscord: (s: DiscordStatus) => Promise<void>;
+  setCurrency: (c: Currency) => Promise<void>;
+  signOut: () => Promise<void>;
 };
 
-type SessionApi = Session & {
-  completeSteamSignIn: (p: SteamProfile) => void;
-  finishDiscordStep: (joined: boolean) => void;
-  setCurrency: (c: Currency) => void;
-  signOut: () => void;
-};
-
-const KEY = "dots.session.v1";
-const EMPTY: Session = { profile: null, discordStepDone: false, discordJoined: false, currency: "USD" };
-
-function initialSession(): Session {
-  // Dev-only shortcuts used for automated screenshots:
-  // ?demo=1 skips onboarding, ?demo=discord opens onboarding at the Discord step.
+/** Dev-only shortcuts for screenshots: ?demo=1 skips onboarding, ?demo=discord opens the Discord step. */
+function demoSession(): SessionState | null {
   const demo = import.meta.env.DEV ? new URLSearchParams(window.location.search).get("demo") : null;
-  if (demo === "1" || demo === "discord") {
-    return { profile: sampleProfile, discordStepDone: demo === "1", discordJoined: false, currency: "USD" };
-  }
-  return { ...EMPTY, ...(readJson<Session>(KEY) ?? {}) };
+  if (demo !== "1" && demo !== "discord") return null;
+  return { profile: sampleProfile, discord: demo === "1" ? "later" : "pending", currency: "USD" };
 }
 
 const Ctx = createContext<SessionApi | null>(null);
 
 export function SessionProvider({ children }: { children: ReactNode }) {
-  const [s, setS] = useState<Session>(initialSession);
+  const [s, setS] = useState<SessionState>({ profile: null, discord: "pending", currency: "USD" });
+  const [loading, setLoading] = useState(true);
 
-  const update = useCallback((patch: Partial<Session>) => {
-    setS((prev) => {
-      const next = { ...prev, ...patch };
-      writeJson(KEY, next);
-      return next;
-    });
+  useEffect(() => {
+    const demo = demoSession();
+    if (demo) {
+      setS(demo);
+      setLoading(false);
+      return;
+    }
+    sessionService
+      .get()
+      .then(setS)
+      .catch((e) => console.error("Could not load session", e))
+      .finally(() => setLoading(false));
   }, []);
+
+  const patch = useCallback((p: Partial<SessionState>) => setS((prev) => ({ ...prev, ...p })), []);
 
   const api = useMemo<SessionApi>(
     () => ({
       ...s,
-      completeSteamSignIn: (profile) => update({ profile }),
-      finishDiscordStep: (joined) => update({ discordStepDone: true, discordJoined: joined || s.discordJoined }),
-      setCurrency: (currency) => update({ currency }),
-      signOut: () => {
-        removeKey(KEY);
-        setS(EMPTY);
+      loading,
+      discordStepDone: s.discord !== "pending",
+      discordJoined: s.discord === "joined",
+      signIn: async () => {
+        const profile = await sessionService.signIn();
+        patch({ profile });
+        return profile;
+      },
+      setDiscord: async (discord) => {
+        await sessionService.setDiscord(discord);
+        patch({ discord });
+      },
+      setCurrency: async (currency) => {
+        await sessionService.setCurrency(currency);
+        patch({ currency });
+      },
+      signOut: async () => {
+        await sessionService.signOut();
+        setS({ profile: null, discord: "pending", currency: s.currency });
       },
     }),
-    [s, update],
+    [s, loading, patch],
   );
 
   return <Ctx.Provider value={api}>{children}</Ctx.Provider>;

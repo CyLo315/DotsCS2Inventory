@@ -16,9 +16,15 @@ export function Wishlist() {
     if (data) setEntries(data);
   }, [data]);
 
-  const update = (next: WishlistEntry[]) => {
+  const patch = (id: string, p: Partial<WishlistEntry>) => {
+    const next = entries.map((e) => (e.id === id ? { ...e, ...p } : e));
     setEntries(next);
-    wishlistService.save(next);
+    const e = next.find((x) => x.id === id);
+    if (e) wishlistService.update(id, e.targetPrice, e.alert).catch((err) => console.error(err));
+  };
+  const remove = (id: string) => {
+    setEntries(entries.filter((e) => e.id !== id));
+    wishlistService.remove(id).catch((err) => console.error(err));
   };
 
   const hits = entries.filter((e) => e.currentPrice.amount <= e.targetPrice).length;
@@ -36,7 +42,7 @@ export function Wishlist() {
         <Empty title="Your wishlist is empty" hint="Add items from the Market Explorer or an item's detail panel." />
       ) : (
         <div className="wish-list">
-          {entries.map((e, idx) => {
+          {entries.map((e) => {
             const n = splitName(e.skin.name);
             const diff = e.currentPrice.amount - e.targetPrice;
             const hit = diff <= 0;
@@ -54,7 +60,7 @@ export function Wishlist() {
                     type="number"
                     min={0}
                     value={e.targetPrice}
-                    onChange={(ev) => update(entries.map((x, i) => (i === idx ? { ...x, targetPrice: Number(ev.target.value) || 0 } : x)))}
+                    onChange={(ev) => patch(e.id, { targetPrice: Number(ev.target.value) || 0 })}
                   />
                 </label>
                 <div className={`wish__gap ${hit ? "is-up" : ""}`}>
@@ -62,12 +68,12 @@ export function Wishlist() {
                 </div>
                 <button
                   className={`chip ${e.alert ? "is-on" : ""}`}
-                  onClick={() => update(entries.map((x, i) => (i === idx ? { ...x, alert: !x.alert } : x)))}
+                  onClick={() => patch(e.id, { alert: !e.alert })}
                   title="Price alerts arrive with live pricing"
                 >
                   <Icon name="bell" size={14} />{e.alert ? "Alert on" : "Alert off"}
                 </button>
-                <button className="icon-btn" aria-label="Remove" onClick={() => update(entries.filter((_, i) => i !== idx))}>
+                <button className="icon-btn" aria-label="Remove" onClick={() => remove(e.id)}>
                   <Icon name="trash" size={16} />
                 </button>
               </div>

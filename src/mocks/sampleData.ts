@@ -121,6 +121,7 @@ export const sampleProfile: SteamProfile = {
   avatarInitial: "D",
   memberSince: "2014-03-02",
   inventoryPublic: true,
+  isSample: true,
 };
 
 export function samplePriceHistory(key: string, current: number, days = 30): PricePoint[] {

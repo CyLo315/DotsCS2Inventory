@@ -109,7 +109,27 @@ export type SteamProfile = {
   avatarInitial: string;
   memberSince: string;
   inventoryPublic: boolean;
+  isSample: boolean;
 };
+
+export type DiscordStatus = "pending" | "later" | "joined" | "dismissed";
+
+export type SessionState = { profile: SteamProfile | null; discord: DiscordStatus; currency: Currency };
+
+export type SecretName = "csfloat_api_key" | "steam_web_api_key";
+
+export type SecretStatus = { csfloatApiKey: boolean; steamWebApiKey: boolean; available: boolean };
+
+export type CatalogStatus = { skins: number; stickers: number; collections: number; syncedAt: string | null; stale: boolean };
+
+/** A loadout slot holds an owned item or a market skin the user does not own yet. */
+export type Pick = { kind: "owned"; assetId: string } | { kind: "market"; skinId: string };
+
+export type LoadoutState = { budgetCents: number; initialized: boolean; picks: Record<string, Pick> };
+
+export type CraftSlot = { slot: number; stickerId: string; scrape: number };
+
+export type StickerCraft = { id: string; name: string; catalogId: string; slots: CraftSlot[]; updatedAt: string };
 
 export type WishlistEntry = {
   id: string;

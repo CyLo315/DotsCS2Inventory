@@ -12,7 +12,7 @@ import { DISCORD_INVITE_URL } from "../../config/links";
 
 export function Dashboard() {
   const { data: items, loading } = useService(() => inventoryService.getInventory(), []);
-  const { profile, discordJoined } = useSession();
+  const { profile, discordJoined, discord, setDiscord } = useSession();
   const navigate = useNavigate();
 
   const stats = useMemo(() => {
@@ -44,6 +44,19 @@ export function Dashboard() {
   return (
     <div className="page">
       <PageHeader title={`Welcome back${profile ? `, ${profile.personaName.replace(" (sample)", "")}` : ""}`} subtitle="Overview of your inventory value and recent price movement." />
+      {discord === "later" && (
+        <section className="discord-banner">
+          <div className="discord-card__icon"><Icon name="chat" size={22} /></div>
+          <div className="discord-banner__text">
+            <strong>Join the Dots Discord</strong>
+            <span>Update news, bug reports and loadout sharing.</span>
+          </div>
+          <button className="btn btn--primary" onClick={async () => { await openExternal(DISCORD_INVITE_URL); await setDiscord("joined"); }}>
+            <Icon name="external" />Join Discord
+          </button>
+          <button className="btn btn--ghost" onClick={() => setDiscord("dismissed")}>Dismiss</button>
+        </section>
+      )}
       {loading || !stats || !items ? (
         <Loading />
       ) : (

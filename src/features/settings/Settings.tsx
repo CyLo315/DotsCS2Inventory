@@ -1,8 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSession } from "../../app/session";
-import type { Currency } from "../../services/types";
+import type { CatalogStatus, Currency, SecretStatus } from "../../services/types";
+import { catalogService, secretsService } from "../../services";
 import { openExternal } from "../../services/external";
+import { formatDate } from "../../services/format";
 import { CSFLOAT_URL, DISCORD_INVITE_URL } from "../../config/links";
 import { PageHeader, SampleBadge, Tag } from "../../components/ui";
 import { Icon } from "../../components/Icon";
@@ -10,9 +12,7 @@ import { Icon } from "../../components/Icon";
 const CURRENCIES: Currency[] = ["USD", "EUR", "GBP", "CAD", "AUD"];
 
 export function Settings() {
-  const { profile, currency, setCurrency, signOut, discordJoined, finishDiscordStep } = useSession();
-  const [apiKey, setApiKey] = useState("");
-  const [showKey, setShowKey] = useState(false);
+  const { profile, currency, setCurrency, signOut, discordJoined, setDiscord } = useSession();
   const navigate = useNavigate();
 
   return (
@@ -31,14 +31,14 @@ export function Settings() {
               <strong>{profile.personaName}</strong>
               <small>Steam ID {profile.steamId} · inventory {profile.inventoryPublic ? "public" : "private"}</small>
             </div>
-            <SampleBadge label="Simulated sign-in" />
+            {profile.isSample && <SampleBadge label="Simulated sign-in" />}
           </div>
         )}
         <p className="muted">Dots is read-only. It never asks for your Steam password and cannot trade or move items.</p>
         <button
           className="btn btn--ghost"
-          onClick={() => {
-            signOut();
+          onClick={async () => {
+            await signOut();
             navigate("/welcome");
           }}
         >
@@ -46,32 +46,7 @@ export function Settings() {
         </button>
       </section>
 
-      <section className="panel settings-block">
-        <div className="settings-block__head">
-          <Icon name="key" />
-          <h2>CSFloat API key</h2>
-          <Tag>Optional</Tag>
-        </div>
-        <p className="muted">
-          Needed for CSFloat listings (float, seed, stickers). Create one in your CSFloat profile under Developers.
-        </p>
-        <div className="key-field">
-          <input
-            type={showKey ? "text" : "password"}
-            placeholder="Paste your CSFloat API key"
-            value={apiKey}
-            onChange={(e) => setApiKey(e.target.value)}
-            autoComplete="off"
-            spellCheck={false}
-          />
-          <button className="btn btn--ghost" onClick={() => setShowKey(!showKey)}>{showKey ? "Hide" : "Show"}</button>
-          <button className="btn" disabled title="Saving arrives in Phase 3">Save</button>
-        </div>
-        <small className="muted">
-          Prototype: the key is not saved. In Phase 3 it will be stored by the Rust backend in Windows Credential Manager, never in the web view.
-        </small>
-        <button className="link-btn" onClick={() => openExternal(CSFLOAT_URL)}>Open CSFloat <Icon name="external" size={13} /></button>
-      </section>
+      <ApiKeys />
 
       <section className="panel settings-block">
         <div className="settings-block__head">
@@ -86,6 +61,8 @@ export function Settings() {
         </div>
       </section>
 
+      <CatalogBlock />
+
       <section className="panel settings-block">
         <div className="settings-block__head">
           <Icon name="chat" />
@@ -97,7 +74,7 @@ export function Settings() {
           className="btn btn--primary"
           onClick={async () => {
             await openExternal(DISCORD_INVITE_URL);
-            finishDiscordStep(true);
+            await setDiscord("joined");
           }}
         >
           <Icon name="external" />Join Discord
@@ -111,10 +88,135 @@ export function Settings() {
           <SampleBadge />
         </div>
         <p className="muted">
-          This prototype runs entirely on sample data. Item names and images come from the community CSGO-API dataset; all prices,
-          floats and inventories are simulated.
+          Loadouts, wishlist, sticker crafts and settings are saved on this PC. Inventory, market prices and floats are still
+          simulated until the Steam and CSFloat phases.
         </p>
       </section>
     </div>
+  );
+}
+
+function ApiKeys() {
+  const [status, setStatus] = useState<SecretStatus | null>(null);
+  const [value, setValue] = useState("");
+  const [show, setShow] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  useEffect(() => {
+    secretsService.status().then(setStatus).catch((e) => setMsg({ ok: false, text: String(e.message ?? e) }));
+  }, []);
+
+  const save = async () => {
+    setBusy(true);
+    setMsg(null);
+    try {
+      await secretsService.set("csfloat_api_key", value);
+      setValue("");
+      setStatus(await secretsService.status());
+      setMsg({ ok: true, text: "Saved in Windows Credential Manager." });
+    } catch (e) {
+      setMsg({ ok: false, text: e instanceof Error ? e.message : String(e) });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const clear = async () => {
+    setBusy(true);
+    try {
+      await secretsService.clear("csfloat_api_key");
+      setStatus(await secretsService.status());
+      setMsg({ ok: true, text: "Key removed." });
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const isSet = !!status?.csfloatApiKey;
+  return (
+    <section className="panel settings-block">
+      <div className="settings-block__head">
+        <Icon name="key" />
+        <h2>CSFloat API key</h2>
+        <Tag>Optional</Tag>
+        {status?.available && (
+          <span className={`key-status ${isSet ? "is-set" : ""}`}>
+            <Icon name={isSet ? "check" : "lock"} size={14} />
+            {isSet ? "Set" : "Not set"}
+          </span>
+        )}
+      </div>
+      <p className="muted">Needed for CSFloat listings (float, seed, stickers). Create one in your CSFloat profile under Developers.</p>
+      <div className="key-field">
+        <input
+          type={show ? "text" : "password"}
+          placeholder={isSet ? "A key is saved. Paste a new one to replace it" : "Paste your CSFloat API key"}
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          autoComplete="off"
+          spellCheck={false}
+          disabled={!status?.available || busy}
+        />
+        <button className="btn btn--ghost" onClick={() => setShow(!show)} disabled={!value}>{show ? "Hide" : "Show"}</button>
+        <button className="btn btn--primary" onClick={save} disabled={!status?.available || busy || value.trim().length === 0}>Save</button>
+        {isSet && <button className="btn" onClick={clear} disabled={busy}>Remove</button>}
+      </div>
+      {msg && <span className={msg.ok ? "form-ok" : "form-error"}>{msg.text}</span>}
+      <small className="muted">
+        {status?.available === false
+          ? "Saving keys works in the desktop app only."
+          : "Stored in Windows Credential Manager by the app's Rust side. The app never shows the saved key again."}
+      </small>
+      <button className="link-btn" onClick={() => openExternal(CSFLOAT_URL)}>Open CSFloat <Icon name="external" size={13} /></button>
+    </section>
+  );
+}
+
+function CatalogBlock() {
+  const [status, setStatus] = useState<CatalogStatus | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    catalogService.status().then(setStatus).catch((e) => setError(String(e.message ?? e)));
+  }, []);
+
+  if (!status && !error) return null;
+
+  const sync = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      setStatus(await catalogService.sync(true));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <section className="panel settings-block">
+      <div className="settings-block__head">
+        <Icon name="refresh" />
+        <h2>Item catalogue</h2>
+        {status && (status.stale ? <Tag tone="warn">Update due</Tag> : <Tag tone="ok">Up to date</Tag>)}
+      </div>
+      <p className="muted">Skin and sticker names, rarities, float ranges and images from the CSGO-API dataset. Refreshed weekly.</p>
+      {status && (
+        <div className="catalog-stats">
+          <div><span className="label">Skins</span><strong>{status.skins.toLocaleString()}</strong></div>
+          <div><span className="label">Stickers</span><strong>{status.stickers.toLocaleString()}</strong></div>
+          <div><span className="label">Collections</span><strong>{status.collections.toLocaleString()}</strong></div>
+          <div><span className="label">Last update</span><strong>{status.syncedAt ? formatDate(status.syncedAt) : "Never"}</strong></div>
+        </div>
+      )}
+      {error && <span className="form-error">{error}</span>}
+      <button className="btn" onClick={sync} disabled={busy}>
+        {busy ? <span className="spinner" /> : <Icon name="refresh" size={15} />}
+        {busy ? "Updating…" : "Update now"}
+      </button>
+    </section>
   );
 }

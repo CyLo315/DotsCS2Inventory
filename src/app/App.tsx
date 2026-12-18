@@ -13,7 +13,8 @@ import { Settings } from "../features/settings/Settings";
 
 /** The main app stays locked until Steam sign-in and the Discord step are done. */
 function RequireOnboarding({ children }: { children: React.ReactNode }) {
-  const { profile, discordStepDone } = useSession();
+  const { profile, discordStepDone, loading } = useSession();
+  if (loading) return <div className="boot"><span className="spinner" />Loading…</div>;
   if (!profile || !discordStepDone) return <Navigate to="/welcome" replace />;
   return <>{children}</>;
 }

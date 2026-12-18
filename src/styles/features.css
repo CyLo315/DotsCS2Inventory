@@ -286,3 +286,23 @@
 @media (min-width: 1700px) {
   .item-grid { grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); }
 }
+
+/* ---------- Phase 3 additions ---------- */
+.boot { height: 100%; display: flex; align-items: center; justify-content: center; gap: 10px; color: var(--muted); }
+.discord-banner { display: flex; align-items: center; gap: 14px; padding: 14px 16px; margin-bottom: 16px; border-radius: var(--radius-lg); background: linear-gradient(135deg, rgba(88, 101, 242, 0.16), rgba(88, 101, 242, 0.04)); border: 1px solid rgba(88, 101, 242, 0.35); }
+.discord-banner .discord-card__icon { width: 42px; height: 42px; border-radius: 12px; }
+.discord-banner__text { flex: 1; display: flex; flex-direction: column; }
+.discord-banner__text span { color: var(--text-2); font-size: 13px; }
+.key-status { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; font-size: 13px; }
+.key-status.is-set { color: var(--ok); }
+.form-error { color: var(--down); font-size: 12.5px; }
+.form-ok { color: var(--ok); font-size: 12.5px; }
+.catalog-stats { display: flex; gap: 24px; }
+.catalog-stats strong { font-size: 18px; display: block; }
+.crafts { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+.craft-save { display: flex; gap: 8px; }
+.craft-save input { flex: 1; min-width: 0; }
+.craft-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; max-height: 180px; overflow: auto; }
+.craft-list li { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; background: var(--surface-2); font-size: 13px; }
+.craft-list li button.link-btn { flex: 1; justify-content: flex-start; color: var(--text); font-weight: 550; }
+.picker-note { color: var(--muted); font-size: 12.5px; }
