@@ -63,13 +63,13 @@ npm run build                              # typecheck + production web build
 npm run tauri build -- --bundles nsis      # Windows installer
 ```
 
-The installer is written to `src-tauri/target/release/bundle/nsis/`. It installs per-user to `%LOCALAPPDATA%DotsCS2Inventory` (no admin rights) and can be removed from Windows Settings → Apps.
+The installer is written to `src-tauri/target/release/bundle/nsis/`. It installs per-user to `%LOCALAPPDATA%DotsCS2Inventory` (no admin rights) and can be removed from Windows Settings → Apps. Keep the project in a short path: very long paths (around 250 characters) make the MSVC linker fail with `LNK1104`.
 
 ## Where data lives
 
-- Database: `%APPDATA%m.dots.cs2inventorydots.db` (SQLite; migrations in `src-tauri/migrations`)
+- Database: `%APPDATA%com.dots.cs2inventorydots.db` (SQLite; migrations in `src-tauri/migrations`)
 - API keys: Windows Credential Manager, generic credentials under `com.dots.cs2inventory`
-- Item catalogue: downloaded from CSGO-API on first start and refreshed weekly Keep the project in a short path: very long paths (around 250 characters) make the MSVC linker fail with `LNK1104`.
+- Item catalogue: downloaded from CSGO-API on first start and refreshed weekly
 
 ## Project layout
 
