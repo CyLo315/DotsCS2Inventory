@@ -15,7 +15,26 @@ mod store;
 use error::{AppError, AppResult};
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
-use tauri::Manager;
+use tauri::menu::{Menu, MenuItem};
+use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
+use tauri::{Manager, WindowEvent};
+
+/// Shows and focuses the main window (from the tray).
+fn show_main(app: &tauri::AppHandle) {
+    if let Some(w) = app.get_webview_window("main") {
+        let _ = w.show();
+        let _ = w.unminimize();
+        let _ = w.set_focus();
+    }
+}
+
+/// Closing the window keeps the app running in the tray (so wishlist checks continue),
+/// unless the user turned this off in Settings.
+fn close_to_tray(app: &tauri::AppHandle) -> bool {
+    let state = app.state::<AppState>();
+    let on = state.db.lock().ok().and_then(|c| settings::get(&c, "close_to_tray").ok().flatten());
+    on.as_deref() != Some("0")
+}
 
 pub struct AppState {
     pub db: Mutex<rusqlite::Connection>,
@@ -48,6 +67,15 @@ pub async fn sync_catalog(state: &AppState, force: bool) -> AppResult<catalog::C
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_notification::init())
+        .on_window_event(|window, event| {
+            if let WindowEvent::CloseRequested { api, .. } = event {
+                if window.label() == "main" && close_to_tray(window.app_handle()) {
+                    api.prevent_close();
+                    let _ = window.hide();
+                }
+            }
+        })
         .setup(|app| {
             let data_dir = app.path().app_data_dir()?;
             std::fs::create_dir_all(&data_dir)?;
@@ -61,6 +89,29 @@ pub fn run() {
                 auth_lock: tokio::sync::Mutex::new(()),
                 auth_cancel: tokio::sync::Notify::new(),
             });
+            // Tray icon: left click opens the window; the menu also has Quit.
+            let open = MenuItem::with_id(app, "open", "Open DotsCS2Inventory", true, None::<&str>)?;
+            let quit = MenuItem::with_id(app, "quit", "Quit", true, None::<&str>)?;
+            let menu = Menu::with_items(app, &[&open, &quit])?;
+            let mut tray = TrayIconBuilder::with_id("main")
+                .tooltip("DotsCS2Inventory")
+                .menu(&menu)
+                .show_menu_on_left_click(false)
+                .on_menu_event(|app, e| match e.id.as_ref() {
+                    "open" => show_main(app),
+                    "quit" => app.exit(0),
+                    _ => {}
+                })
+                .on_tray_icon_event(|tray, e| {
+                    if let TrayIconEvent::Click { button: MouseButton::Left, button_state: MouseButtonState::Up, .. } = e {
+                        show_main(tray.app_handle());
+                    }
+                });
+            if let Some(icon) = app.default_window_icon() {
+                tray = tray.icon(icon.clone());
+            }
+            tray.build(app)?;
+
             // Weekly catalogue refresh in the background; failures keep the previous copy.
             let handle = app.handle().clone();
             tauri::async_runtime::spawn(async move {
@@ -113,6 +164,9 @@ pub fn run() {
             commands::csfloat_sales,
             commands::palettes_get,
             commands::palettes_analyse,
+            commands::wishlist_set_requirements,
+            commands::wishlist_mark_alerted,
+            commands::price_history,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

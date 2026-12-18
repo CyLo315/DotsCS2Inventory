@@ -27,6 +27,10 @@ fn validate(key: &str, value: &str) -> AppResult<()> {
         // Fee percentages for "you'd receive" estimates.
         "steam_fee_pct" | "cs2_game_fee_pct" | "csfloat_fee_pct" if value.parse::<f64>().is_ok_and(|v| (0.0..=50.0).contains(&v)) => Ok(()),
         "steam_fee_pct" | "cs2_game_fee_pct" | "csfloat_fee_pct" => Err(AppError::invalid("Fees must be a number from 0 to 50 (percent)")),
+        "close_to_tray" | "alerts_enabled" if value == "0" || value == "1" => Ok(()),
+        "close_to_tray" | "alerts_enabled" => Err(AppError::invalid("Use 0 or 1")),
+        "alert_interval_min" if value.parse::<u32>().is_ok_and(|v| (15..=720).contains(&v)) => Ok(()),
+        "alert_interval_min" => Err(AppError::invalid("Check interval must be 15 to 720 minutes")),
         _ => Err(AppError::invalid(format!("Setting '{key}' cannot be changed from the app"))),
     }
 }
@@ -38,7 +42,16 @@ pub fn set(conn: &Connection, key: &str, value: &str) -> AppResult<()> {
 }
 
 /// Keys the UI may read back with `settings_get`.
-pub const READABLE: &[&str] = &["currency", "inventory_filters", "steam_fee_pct", "cs2_game_fee_pct", "csfloat_fee_pct"];
+pub const READABLE: &[&str] = &[
+    "currency",
+    "inventory_filters",
+    "steam_fee_pct",
+    "cs2_game_fee_pct",
+    "csfloat_fee_pct",
+    "close_to_tray",
+    "alerts_enabled",
+    "alert_interval_min",
+];
 
 pub fn currency(conn: &Connection) -> AppResult<String> {
     Ok(get(conn, "currency")?.unwrap_or_else(|| "USD".into()))
@@ -69,6 +82,10 @@ mod tests {
         set(&conn, "csfloat_fee_pct", "2.5").unwrap();
         assert!(set(&conn, "cs2_game_fee_pct", "80").is_err());
         assert!(set(&conn, "cs2_game_fee_pct", "ten").is_err());
+        set(&conn, "close_to_tray", "0").unwrap();
+        assert!(set(&conn, "close_to_tray", "yes").is_err());
+        set(&conn, "alert_interval_min", "30").unwrap();
+        assert!(set(&conn, "alert_interval_min", "1").is_err());
         assert!(set(&conn, "inventory_filters", &format!("{{\"x\":\"{}\"}}", "a".repeat(5000))).is_err());
     }
 

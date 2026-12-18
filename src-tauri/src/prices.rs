@@ -39,10 +39,10 @@ pub fn store(conn: &Connection, e: &PriceEntry) -> AppResult<()> {
          VALUES (?1, ?2, ?3, ?4, ?5, ?6, 1, ?7)",
         params![e.market_hash_name, e.source, e.price_type, e.currency, e.amount_cents, e.retrieved_at, e.volume],
     )?;
-    // Keep the table small: only the newest 20 rows per name, source and type.
+    // Keep the newest 200 snapshots per name, source and type (our own price history).
     conn.execute(
         "DELETE FROM prices WHERE market_hash_name = ?1 AND source = ?2 AND price_type = ?3 AND id NOT IN
-           (SELECT id FROM prices WHERE market_hash_name = ?1 AND source = ?2 AND price_type = ?3 ORDER BY id DESC LIMIT 20)",
+           (SELECT id FROM prices WHERE market_hash_name = ?1 AND source = ?2 AND price_type = ?3 ORDER BY id DESC LIMIT 200)",
         params![e.market_hash_name, e.source, e.price_type],
     )?;
     Ok(())
@@ -74,6 +74,26 @@ pub fn latest(conn: &Connection, names: &[String], steam_currency: &str) -> AppR
         }
     }
     Ok(out)
+}
+
+/// Every stored snapshot for one name (oldest first): the app's own price history.
+pub fn history(conn: &Connection, name: &str) -> AppResult<Vec<PriceEntry>> {
+    let mut stmt = conn.prepare(
+        "SELECT market_hash_name, source, price_type, currency, amount_cents, retrieved_at, volume FROM prices
+         WHERE market_hash_name = ?1 ORDER BY retrieved_at, id",
+    )?;
+    let rows = stmt.query_map([name], |r| {
+        Ok(PriceEntry {
+            market_hash_name: r.get(0)?,
+            source: r.get(1)?,
+            price_type: r.get(2)?,
+            currency: r.get(3)?,
+            amount_cents: r.get(4)?,
+            retrieved_at: r.get(5)?,
+            volume: r.get(6)?,
+        })
+    })?;
+    Ok(rows.collect::<Result<_, _>>()?)
 }
 
 fn age_secs(iso: &str) -> Option<i64> {
@@ -511,11 +531,13 @@ mod tests {
         let eur = latest(&conn, std::slice::from_ref(&name), "EUR").unwrap();
         assert_eq!(eur.len(), 1);
         assert!(!is_fresh(&eur, &name, "steam"), "old prices are not fresh");
-        for _ in 0..30 {
+        for _ in 0..230 {
             store(&conn, &usd[0]).unwrap();
         }
         let n: i64 = conn.query_row("SELECT COUNT(*) FROM prices WHERE price_type = 'lowest listing' AND currency = 'USD'", [], |r| r.get(0)).unwrap();
-        assert_eq!(n, 20, "history is capped");
+        assert_eq!(n, 200, "history is capped");
+        let h = history(&conn, &name).unwrap();
+        assert!(h.len() > 200 && h.windows(2).all(|w| w[0].retrieved_at <= w[1].retrieved_at), "oldest first");
     }
 
     #[test]

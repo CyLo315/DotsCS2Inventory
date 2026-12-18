@@ -218,6 +218,9 @@ pub struct ItemSticker {
     pub name: String,
     pub image: Option<String>,
     pub kind: String,
+    /// Scrape level 0–1 from the inspect certificate, when it carries one.
+    #[serde(default)]
+    pub wear: Option<f32>,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
@@ -291,6 +294,7 @@ fn parse_attachments(html: &str) -> Vec<ItemSticker> {
                 name: name.trim().to_string(),
                 image: attr(tag, "src").filter(|u| u.starts_with("https://")),
                 kind: kind_of(label, default),
+                wear: None,
             })
         })
         .collect();
@@ -315,6 +319,7 @@ fn parse_attachments(html: &str) -> Vec<ItemSticker> {
             name: name.to_string(),
             image: images.get(i).cloned().filter(|u| u.starts_with("https://")),
             kind: kind_of(label.trim(), default),
+            wear: None,
         })
         .collect()
 }
@@ -388,7 +393,9 @@ pub fn map_page(page: &InvPage, steamid64: &str) -> Vec<SteamItem> {
         });
         let mut paint_index = None;
         let mut kills = None;
+        let mut decoded_stickers: Vec<inspect::InspectSticker> = Vec::new();
         if let Some(decoded) = inspect_link.as_deref().and_then(inspect::decode) {
+            decoded_stickers = decoded.stickers.clone();
             if float.is_none() {
                 if let Some(w) = decoded.paint_wear {
                     float = Some(w as f64);
@@ -400,13 +407,18 @@ pub fn map_page(page: &InvPage, steamid64: &str) -> Vec<SteamItem> {
             kills = decoded.kill_eater_value;
         }
 
-        let stickers = d
+        let mut stickers: Vec<ItemSticker> = d
             .descriptions
             .iter()
             .filter_map(|l| l.value.as_deref())
             .filter(|v| v.contains("sticker_info") || v.contains("keychain_info"))
             .flat_map(parse_attachments)
             .collect();
+        // Steam lists stickers in slot order; the certificate carries their scrape level.
+        decoded_stickers.sort_by_key(|s| s.slot.unwrap_or(0));
+        for (st, dec) in stickers.iter_mut().filter(|s| s.kind != "charm").zip(decoded_stickers.iter()) {
+            st.wear = dec.wear.filter(|w| (0.0..=1.0).contains(w));
+        }
         let name_tag = d
             .fraudwarnings
             .iter()

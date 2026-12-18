@@ -478,3 +478,21 @@ pub async fn palettes_analyse(state: State<'_, AppState>, ids: Vec<String>) -> C
     let analysed_total = with_db(&state, |c| palette::count(c))?;
     Ok(PaletteBatch { palettes, failed, analysed_total })
 }
+
+// ---------- Wishlist alerts and price history ----------
+
+#[tauri::command]
+pub fn wishlist_set_requirements(state: State<'_, AppState>, id: i64, float_min: Option<f64>, float_max: Option<f64>, paint_seed: Option<i64>) -> Cmd<()> {
+    with_db(&state, |c| store::wishlist_set_requirements(c, id, float_min, float_max, paint_seed))
+}
+
+#[tauri::command]
+pub fn wishlist_mark_alerted(state: State<'_, AppState>, id: i64, price_cents: i64) -> Cmd<()> {
+    with_db(&state, |c| store::wishlist_mark_alerted(c, id, price_cents))
+}
+
+/// All stored price snapshots for one item, oldest first (the app's own history).
+#[tauri::command]
+pub fn price_history(state: State<'_, AppState>, name: String) -> Cmd<Vec<prices::PriceEntry>> {
+    with_db(&state, |c| prices::history(c, &name))
+}

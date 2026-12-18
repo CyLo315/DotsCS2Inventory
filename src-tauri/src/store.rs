@@ -309,6 +309,10 @@ pub struct WishlistItem {
     pub alert: bool,
     #[serde(default)]
     pub added_at: String,
+    #[serde(default)]
+    pub last_alert_at: Option<String>,
+    #[serde(default)]
+    pub last_alert_cents: Option<i64>,
 }
 
 const WEARS: [&str; 5] = ["Factory New", "Minimal Wear", "Field-Tested", "Well-Worn", "Battle-Scarred"];
@@ -355,7 +359,7 @@ pub fn wishlist_add(conn: &Connection, item: &WishlistItem) -> AppResult<bool> {
 
 pub fn wishlist_list(conn: &Connection) -> AppResult<Vec<WishlistItem>> {
     let mut stmt = conn.prepare(
-        "SELECT id, catalog_id, wear, skin_json, target_cents, float_min, float_max, paint_seed, alert, added_at
+        "SELECT id, catalog_id, wear, skin_json, target_cents, float_min, float_max, paint_seed, alert, added_at, last_alert_at, last_alert_cents
          FROM wishlist_items WHERE wishlist_id = ?1 ORDER BY added_at DESC, id DESC",
     )?;
     let rows = stmt.query_map([default_wishlist_id(conn)?], |r| {
@@ -371,6 +375,8 @@ pub fn wishlist_list(conn: &Connection) -> AppResult<Vec<WishlistItem>> {
             paint_seed: r.get(7)?,
             alert: r.get(8)?,
             added_at: r.get(9)?,
+            last_alert_at: r.get(10)?,
+            last_alert_cents: r.get(11)?,
         })
     })?;
     Ok(rows.collect::<Result<_, _>>()?)
@@ -383,6 +389,27 @@ pub fn wishlist_update(conn: &Connection, id: i64, target_cents: i64, alert: boo
     if conn.execute("UPDATE wishlist_items SET target_cents = ?1, alert = ?2 WHERE id = ?3", params![target_cents, alert, id])? == 0 {
         return Err(AppError::not_found("Wishlist item not found"));
     }
+    Ok(())
+}
+
+/// Sets the float range and paint seed a wanted item must have (None clears them).
+pub fn wishlist_set_requirements(conn: &Connection, id: i64, float_min: Option<f64>, float_max: Option<f64>, paint_seed: Option<i64>) -> AppResult<()> {
+    let ok = |f: Option<f64>| f.is_none_or(|v| (0.0..=1.0).contains(&v));
+    if !ok(float_min) || !ok(float_max) || matches!((float_min, float_max), (Some(a), Some(b)) if a > b) {
+        return Err(AppError::invalid("Float range must be between 0 and 1, minimum first"));
+    }
+    if paint_seed.is_some_and(|s| !(0..=1000).contains(&s)) {
+        return Err(AppError::invalid("Paint seed must be 0 to 1000"));
+    }
+    if conn.execute("UPDATE wishlist_items SET float_min = ?1, float_max = ?2, paint_seed = ?3 WHERE id = ?4", params![float_min, float_max, paint_seed, id])? == 0 {
+        return Err(AppError::not_found("Wishlist item not found"));
+    }
+    Ok(())
+}
+
+/// Records that an alert was shown, so the same price does not notify again within 12 hours.
+pub fn wishlist_mark_alerted(conn: &Connection, id: i64, price_cents: i64) -> AppResult<()> {
+    conn.execute("UPDATE wishlist_items SET last_alert_at = ?1, last_alert_cents = ?2 WHERE id = ?3", params![now(), price_cents, id])?;
     Ok(())
 }
 
@@ -639,6 +666,8 @@ mod tests {
             paint_seed: None,
             alert: true,
             added_at: String::new(),
+            last_alert_at: None,
+            last_alert_cents: None,
         }
     }
 
@@ -653,6 +682,13 @@ mod tests {
         wishlist_update(&conn, list[0].id, 800_000, false).unwrap();
         let w = &wishlist_list(&conn).unwrap()[0];
         assert_eq!((w.target_cents, w.alert), (800_000, false));
+        wishlist_set_requirements(&conn, w.id, Some(0.0), Some(0.07), Some(661)).unwrap();
+        assert!(wishlist_set_requirements(&conn, w.id, Some(0.5), Some(0.1), None).is_err());
+        assert!(wishlist_set_requirements(&conn, w.id, None, None, Some(5000)).is_err());
+        wishlist_mark_alerted(&conn, w.id, 700_000).unwrap();
+        let w2 = &wishlist_list(&conn).unwrap()[0];
+        assert_eq!((w2.float_max, w2.paint_seed, w2.last_alert_cents), (Some(0.07), Some(661), Some(700_000)));
+        assert!(w2.last_alert_at.is_some());
         wishlist_remove(&conn, w.id).unwrap();
         assert!(wishlist_list(&conn).unwrap().is_empty());
 
