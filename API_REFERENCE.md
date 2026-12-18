@@ -69,13 +69,16 @@ The web view talks to Rust only through these commands (`src-tauri/src/commands.
 | `auth_steam_start`, `auth_steam_cancel` | Steam OpenID sign-in in the browser (5 min timeout) |
 | `inventory_get`, `inventory_refresh` | Cached inventory; load from Steam within the refresh limits |
 | `discord_set` | Discord prompt state: pending, later, joined, dismissed |
-| `settings_get`, `settings_set` | Whitelisted settings: `currency`, `inventory_filters` |
+| `settings_get`, `settings_set` | Whitelisted settings: `currency`, `inventory_filters`, fee percentages, `close_to_tray`, `alerts_enabled`, `alert_interval_min` (15–720) |
 | `secret_status`, `secret_set`, `secret_clear` | CSFloat / Steam Web API keys in Credential Manager; status returns booleans only |
 | `catalog_status`, `catalog_sync`, `catalog_skins`, `catalog_stickers` | Item catalogue |
 | `loadout_list`, `loadout_get`, `loadout_create`, `loadout_rename`, `loadout_duplicate`, `loadout_delete` | Manage loadouts |
 | `loadout_set_slot`, `loadout_replace`, `loadout_set_budget`, `loadout_set_slot_budget` | Slots and budgets |
 | `wishlist_list`, `wishlist_add`, `wishlist_update`, `wishlist_remove` | Wishlist |
+| `wishlist_set_requirements` | Optional float range (0–1, min ≤ max) and paint seed (0–1000) for an item |
+| `wishlist_mark_alerted` | Records the time and price of the last alert so it is not repeated |
 | `prices_cached`, `price_steam`, `price_csfloat` | Stored prices; fetch one item from Steam / CSFloat (6 h reuse, back-off) |
+| `price_history` | Our own stored snapshots for one item, oldest first (newest 200 kept per item and source) |
 | `csfloat_listings`, `csfloat_sales` | CSFloat listing search and recent sales (needs the saved key) |
 | `palettes_get`, `palettes_analyse` | Cached colour palettes; analyse up to 40 skins per call |
 | `craft_list`, `craft_save`, `craft_delete` | Sticker crafts |

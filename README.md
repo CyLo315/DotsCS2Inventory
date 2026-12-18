@@ -2,7 +2,7 @@
 
 CS2 companion desktop app for Windows. Read-only: it shows your inventory, plans loadouts, browses Steam Market and CSFloat prices, previews sticker crafts and tracks a wishlist. It never trades, buys, sells or asks for your Steam password.
 
-**Status:** Phase 7 – real Steam inventory and market prices, Loadout Studio, Skin Workshop and a colour-based Match Finder. CSFloat needs your API key. See [PROJECT_STATUS.md](PROJECT_STATUS.md) and [docs/MATCHING.md](docs/MATCHING.md).
+**Status:** Phase 8 – real Steam inventory and market prices, Loadout Studio, Skin Workshop, colour-based Match Finder, wishlist price alerts with Windows notifications and a Valuation page. CSFloat needs your API key. See [PROJECT_STATUS.md](PROJECT_STATUS.md), [docs/TEST_REPORT.md](docs/TEST_REPORT.md) and [docs/MATCHING.md](docs/MATCHING.md).
 
 Stack: Tauri 2 · React 19 · TypeScript · Vite · Rust · SQLite (rusqlite) · Windows Credential Manager (keyring).
 
@@ -13,6 +13,7 @@ Stack: Tauri 2 · React 19 · TypeScript · Vite · Rust · SQLite (rusqlite) ·
 | ![Onboarding](docs/screenshots/01-onboarding-steam.png) | ![Dashboard](docs/screenshots/02-dashboard.png) |
 | ![Inventory](docs/screenshots/03-inventory.png) | ![Loadout Studio](docs/screenshots/04-loadout-studio.png) |
 | ![Market Explorer](docs/screenshots/05-market-explorer.png) | ![Skin Workshop](docs/screenshots/06-skin-workshop.png) |
+| ![Valuation](docs/screenshots/phase8-01-valuation.png) | ![Wishlist alerts](docs/screenshots/phase8-03-wishlist.png) |
 
 All screenshots are in [docs/screenshots](docs/screenshots).
 
@@ -104,3 +105,5 @@ See [API_REFERENCE.md](API_REFERENCE.md) for the external endpoints and their st
 3. Open **Inventory**. It loads from Steam and is cached; **Refresh** is limited to once every 5 minutes so Steam does not block requests. Use **Compare** to put 2–4 items side by side.
 4. Prices load automatically for items without a price or older than 6 hours (one request every few seconds). For CSFloat prices and listings, create a free API key in your CSFloat profile (Developers) and paste it in **Settings → CSFloat API key**; it is stored in Windows Credential Manager.
 5. Open **Loadout Studio** to plan T and CT loadouts. Click a slot to choose one of your items or a market idea (marked Not owned) and to set a slot budget. Use New / Duplicate to keep several loadouts and **Compare** to see two side by side.
+6. Add items to the **Wishlist** with a target price and turn **Alert on**. While the app is open or in the tray (closing the window hides it there), alert items are checked on a schedule (Settings → Alerts, default every 60 min) and a Windows notification appears when the price is at or below your target. **Check alerts now** runs a check at once. Use **Quit** in the tray menu to close the app fully.
+7. Open **Valuation** for the value of your inventory per price source, after-fee estimates, loadout costs against budgets and planned purchases.

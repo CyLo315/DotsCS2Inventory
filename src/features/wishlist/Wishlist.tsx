@@ -55,7 +55,8 @@ export function Wishlist() {
     setProgress("Checking alerts…");
     const r = await checkNow();
     setCheck(r);
-    await reloadPrices();
+    // Picks up fresh prices and the "Alerted" stamps the check just wrote.
+    setEntries((await wishlistService.getWishlist()).data);
     setProgress(null);
   };
 
@@ -69,7 +70,7 @@ export function Wishlist() {
       <PageHeader
         title="Wishlist"
         sample={origin === "sample"}
-        subtitle={`${entries.length} items tracked · ${hits} at or below your target`}
+        subtitle={`${entries.length} ${entries.length === 1 ? "item" : "items"} tracked · ${hits} at or below your target`}
         actions={
           <>
             {isTauri() && entries.length > 0 && (

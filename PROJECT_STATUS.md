@@ -1,10 +1,20 @@
 # Project status
 
-**Current phase:** 7 – Skin Workshop and matching engine (complete). CSFloat live check still pending the owner's API key.
+**Current phase:** 8 – Alerts, valuation and release test pass (complete). CSFloat live check still pending the owner's API key.
 **Last updated:** 2026-12-18
 **Plan:** https://claude.ai/artifact/MdG7kQgTLXNAfpHtesW62t
 
 ## Done
+
+### Phase 8 – Alerts, valuation, Inspector polish, test pass
+- **Wishlist alerts:** each wishlist item can have an alert, a target price and optional float range / paint seed. A scheduler checks alert items 30 s after start and then every 15 min – 12 h (Settings, default 60 min) while the app is open or hidden in the tray. Prices older than 55 min are fetched again; float/seed requirements are checked against CSFloat listings (only with a saved key). A hit sends a Windows notification and is not repeated for the same price within 12 h unless the price drops further (`last_alert_at`, `last_alert_cents`, migration 0006).
+- **Tray:** closing the window hides it to the tray (Settings toggle); the tray menu has Open and Quit. Settings has a "Send a test notification" button.
+- **Price tracking:** every Steam/CSFloat price fetch is kept as a snapshot (newest 200 per item and source). The Wishlist shows a sparkline of our own Steam lowest-listing snapshots with low/high and date range.
+- **Wishlist summary:** projected cost at current prices, cost at your targets, alert status and last check.
+- **Valuation page:** inventory value per source (best, Steam lowest, Steam 24 h median, CSFloat lowest), "you'd receive" estimates after fees (labelled Estimate), value by category and for knives/gloves, every loadout's owned value / to-buy cost / budget left, planned purchases, and a per-item Steam vs CSFloat table. Missing prices are counted, never guessed.
+- **Item Inspector:** paint index, collection, "Inspect in CS2" link, sticker wear (scrape %) from the decoded inspect certificate, all price sources, CSFloat recent sales, exterior labels on the float bar, a note that the preview is 2D.
+- **Readable network errors:** connection failures now say "Could not reach steamcommunity.com. Check your internet connection; saved data is still shown." instead of the raw request error.
+- **Tests:** 59 Rust (+1 ignored) and 65 frontend tests, including the alert rule, a 1,000-item synthetic inventory (Rust parse/store and frontend mapping/filtering) and the network error text. Full results in [docs/TEST_REPORT.md](docs/TEST_REPORT.md).
 
 ### Phase 7 – Skin Workshop and matching engine
 - **Colour palettes (Rust):** official skin images from Steam's image CDN at 256×256, transparent background removed, k-means (k = 5) in CIELAB, shades closer than CIEDE2000 8 merged, 3–5 dominant colours with surface share, cached in SQLite (`palettes`, versioned). Live: 782 skins analysed in 159 s on the owner's PC, then instant from the cache.
@@ -73,10 +83,11 @@
 ## Not done yet
 
 - CSFloat live verification needs the owner's API key (Settings → CSFloat API key).
-- Price alerts only show inside the app while it runs (no background service).
+- Wishlist alerts run only while the app is open or in the tray (no Windows service or scheduled task when it is quit).
+- Float/seed wishlist requirements need a CSFloat key; without one those items report an error in the alert check.
 - Agents: only owned agents can be equipped (the item catalogue has no agent list yet).
 - Acquisition dates and trade-hold end dates are not in the public inventory API, so they are not shown.
-- Only one loadout and one wishlist in the UI; the schema supports several.
+- One wishlist in the UI; the schema supports several.
 - App commands are not yet restricted per window with an app permission manifest (all registered commands are callable from the main window).
 
 ## Known issues
@@ -99,4 +110,4 @@
 
 1. Owner saves a CSFloat API key in Settings so CSFloat prices, listings and sales can be checked live.
 2. Owner tries the Match Finder with their own taste so the weights can be tuned.
-3. Phase 8 – Inspector polish, wishlist alerts, valuation dashboard, full test pass.
+3. Optional: code-sign the installer to avoid the SmartScreen warning; restrict commands per window with an app permission manifest.
