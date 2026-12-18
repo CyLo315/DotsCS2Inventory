@@ -42,6 +42,7 @@ export function ItemDetailPanel({ item, onClose }: { item: InventoryItem; onClos
       </h2>
       {item.nameTag && <p className="muted">Name tag: “{item.nameTag}”</p>}
       <div className="detail__tags">
+        <Tag tone="ok">Owned</Tag>
         {item.wear && <Tag>{item.wear}</Tag>}
         {item.itemType && <Tag>{item.itemType}</Tag>}
         {item.paintSeed !== null && <Tag>Seed {item.paintSeed}</Tag>}

@@ -360,3 +360,20 @@
 .cmp__tags { display: flex; align-items: center; gap: 8px; }
 .cmp__total td { font-weight: 650; font-size: 13px; }
 @media (max-width: 1280px) { .loadout-top { grid-template-columns: 1fr; } }
+
+/* ---------- Phase 5: Inventory ---------- */
+.chips__sep { width: 1px; align-self: stretch; background: var(--border); margin: 2px 4px; }
+.chips__spacer { flex: 1; }
+.compare-bar { display: flex; align-items: center; gap: 12px; padding: 10px 14px; margin-bottom: 14px; border-radius: 12px; border: 1px solid rgba(242, 160, 61, 0.4); background: var(--accent-soft); }
+.compare-bar span { flex: 1; font-weight: 600; }
+.item-card__check { width: 18px; height: 18px; border-radius: 5px; border: 1.5px solid var(--border-strong); display: grid; place-items: center; background: var(--surface); }
+.item-card__check.is-on { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.cmpi { display: grid; grid-template-columns: 140px repeat(var(--cols), minmax(0, 1fr)); gap: 6px 12px; align-items: start; }
+.cmpi__row { display: contents; }
+.cmpi__item { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; padding: 10px; border-radius: 12px; background: var(--surface); border-bottom: 3px solid var(--rarity); }
+.cmpi__item .item-art--sm { width: 120px; }
+.cmpi__item strong { font-size: 13px; }
+.cmpi__label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; padding: 8px 0; border-top: 1px solid var(--border); }
+.cmpi__cell { padding: 8px 0; border-top: 1px solid var(--border); font-size: 13px; min-width: 0; }
+.cmpi__float { display: flex; flex-direction: column; gap: 4px; }
+.cmpi__stickers { margin: 0; padding-left: 16px; }

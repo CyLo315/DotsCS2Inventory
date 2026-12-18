@@ -1,10 +1,21 @@
 # Project status
 
-**Current phase:** 4 – Steam sign-in and inventory (complete)
+**Current phase:** 5 – Inventory management and Loadout Studio (complete)
 **Last updated:** 2026-12-18
 **Plan:** https://claude.ai/artifact/MdG7kQgTLXNAfpHtesW62t
 
 ## Done
+
+### Phase 5 – Inventory management and Loadout Studio
+- **Inventory:** grid and list, search (names, stickers, collections), filters for weapon category, exterior, rarity, StatTrak™, Souvenir, has stickers and tradable / trade hold, sort by price, float (both directions; items without float last), category, rarity and name. Filter state is saved in SQLite (`inventory_filters` setting) and restored on start. Every item is marked Owned. Compare mode: pick 2–4 items and see rarity, type, exterior, float (with source), seed, collection, stickers, StatTrak/Souvenir, tradability and price side by side.
+- **Loadout Studio:** CS2 slot table per side (starting pistol, 4 pistols, 5 mid-tier, 5 rifles, knife, gloves, optional agent) with side-exclusive weapons (AK-47, Galil AR, SG 553, G3SG1, MAC-10, Tec-9, Glock-18, Sawed-Off on T; M4A4, M4A1-S, FAMAS, AUG, SCAR-20, MP9, Five-SeveN, USP-S, P2000, MAG-7 on CT) and shared weapons on both. Owned items or market ideas per slot, always tagged Owned / Not owned; knife and gloves per side; agents from the inventory for the matching side.
+- **Loadouts:** several per account in SQLite; new, rename, duplicate (slots and budgets), delete (the last one stays). First visit fills slots with your own best items only.
+- **Budgets:** total budget, optional per-slot budget with over-budget warning, total value, owned value, to-buy cost, and a missing-purchases list with a running total against the budget. Prices are SAMPLE until Phase 6 and labelled so.
+- **Compare loadouts:** two loadouts slot by slot per side, differences highlighted, side totals.
+- **Prices:** shown as "$2.30 USD" with the source spelled out (CSFloat / Steam) and a SAMPLE tag; plain-language tooltip.
+- **Tests:** 43 Rust tests (+1 ignored real-data check), 41 frontend tests (slot rules, budgets, ownership, compare, filters, price formatting, services).
+
+**Verified on the owner's installed app (2026-12-18):** 12 real items; Rifles filter = 4 items; float sort ascending; filters saved and restored; 3-item compare; owned skins land in the right side's slots (AK-47 only T, P2000 only CT, shared weapons on both: 8 T and 6 CT slots); duplicate → compare (1 difference highlighted) → delete.
 
 ### Phase 4 – Steam sign-in and inventory
 - **Sign in with Steam (OpenID 2.0):** Rust binds a one-shot listener on `127.0.0.1:<random port>`, opens Steam's login page in the default browser (never an embedded view, no password handling), checks the returned assertion (mode, endpoint, `return_to` with a random state, claimed_id = identity, SteamID64 format, signed fields) and confirms it with Steam's `check_authentication` before storing only the SteamID64. 5-minute timeout, Cancel button, "You can close this tab" page.
@@ -43,6 +54,7 @@
 
 - Real Steam Market and CSFloat prices (Phase 6). Prices, price history and Market Explorer listings are sample data and labelled SAMPLE.
 - The `prices` table exists and is tested but is not used yet.
+- Agents: only owned agents can be equipped (the item catalogue has no agent list yet).
 - Acquisition dates and trade-hold end dates are not in the public inventory API, so they are not shown.
 - Only one loadout and one wishlist in the UI; the schema supports several.
 - App commands are not yet restricted per window with an app permission manifest (all registered commands are callable from the main window).
@@ -65,5 +77,5 @@
 
 ## Next actions
 
-1. Owner reviews the real inventory in the app.
-2. Phase 5 – Inventory and Loadout Studio: comparison, duplicates, budgets on the real inventory.
+1. Owner tries the Loadout Studio and inventory compare.
+2. Phase 6 – real Steam Market and CSFloat prices, sales history, fee-adjusted estimates.

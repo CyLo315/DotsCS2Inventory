@@ -32,23 +32,14 @@ export function LoadoutStudio() {
   const items = useMemo(() => inv.data ?? [], [inv.data]);
   const catalog = useMemo(() => cat.data ?? [], [cat.data]);
 
-  // First visit: equip the most valuable owned item per slot, else the cheapest market idea.
+  // First visit: equip the most valuable owned item per slot. Other slots keep the default weapon;
+  // market ideas are only added when the user picks them.
   useEffect(() => {
     if (!loadout || loadout.initialized || !inv.data || !cat.data) return;
     const auto: Record<string, Pick> = {};
     for (const s of ALL_SLOTS) {
       const best = inv.data.filter((i) => itemFits(s, i)).sort((a, b) => b.prices.csfloat.amount - a.prices.csfloat.amount)[0];
-      if (best) {
-        auto[s.id] = { kind: "owned", assetId: best.assetId };
-        continue;
-      }
-      if (s.agent) continue;
-      const idea = cat.data
-        .filter((k) => skinFits(s, k))
-        .map((k) => ({ k, l: marketService.cheapestFor(k.id) }))
-        .filter((x) => x.l && x.l.price.amount < 400)
-        .sort((a, b) => a.l!.price.amount - b.l!.price.amount)[0];
-      if (idea) auto[s.id] = { kind: "market", skinId: idea.k.id };
+      if (best) auto[s.id] = { kind: "owned", assetId: best.assetId };
     }
     loadoutService.replace(loadout.id, auto).then(setLoadout).then(reloadList).catch(report);
   }, [inv.data, cat.data, loadout, reloadList]);

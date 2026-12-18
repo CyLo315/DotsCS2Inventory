@@ -1,18 +1,14 @@
-import { useEffect, useMemo, useState } from "react";
-import { inventoryService } from "../../services";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { inventoryService, uiSettingsService } from "../../services";
 import { BackendError, isTauri } from "../../services/backend";
-import type { Category, InventoryItem, InventorySnapshot, Wear } from "../../services/types";
+import type { InventoryItem, InventorySnapshot, Wear } from "../../services/types";
 import { WEARS } from "../../services/types";
 import { formatMoney, splitName, timeAgo } from "../../services/format";
-import { Empty, ItemArt, Loading, PageHeader, PriceTag, SampleBadge, SearchInput, Segmented, StickerRow, Tag } from "../../components/ui";
+import { Empty, FloatBar, ItemArt, Loading, Modal, PageHeader, PriceTag, RarityTag, SampleBadge, SearchInput, Segmented, StickerRow, Tag, floatSourceLabel } from "../../components/ui";
 import { ItemCard } from "../../components/ItemCard";
 import { Icon } from "../../components/Icon";
 import { ItemDetailPanel } from "./ItemDetailPanel";
-
-const CATEGORIES: ("All" | Category)[] = ["All", "Knives", "Gloves", "Rifles", "Pistols", "SMGs", "Heavy", "Other"];
-const RARITY_ORDER = ["Contraband", "Extraordinary", "Covert", "Classified", "Restricted", "Mil-Spec Grade", "Industrial Grade", "Consumer Grade"];
-
-type Sort = "value-desc" | "value-asc" | "float-asc" | "rarity" | "name";
+import { CATEGORIES, DEFAULT_FILTERS, MAX_COMPARE, applyFilters, raritiesIn, restoreFilters, toggleCompare, type InventoryFilters, type Sort } from "./filters";
 
 /** Friendly text for inventory errors from Rust. */
 function describe(e: unknown): { title: string; text: string } {
@@ -42,14 +38,13 @@ export function Inventory() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<{ title: string; text: string } | null>(null);
-  const [view, setView] = useState<"grid" | "list">("grid");
-  const [query, setQuery] = useState("");
-  const [category, setCategory] = useState<"All" | Category>("All");
-  const [wear, setWear] = useState<"All" | Wear>("All");
-  const [stOnly, setStOnly] = useState(false);
-  const [stickersOnly, setStickersOnly] = useState(false);
-  const [sort, setSort] = useState<Sort>("value-desc");
+  const [f, setF] = useState<InventoryFilters>(DEFAULT_FILTERS);
+  const [filtersLoaded, setFiltersLoaded] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [compareMode, setCompareMode] = useState(false);
+  const [compareIds, setCompareIds] = useState<string[]>([]);
+  const [showCompare, setShowCompare] = useState(false);
+  const saveTimer = useRef<number | undefined>(undefined);
 
   useEffect(() => {
     inventoryService
@@ -57,7 +52,20 @@ export function Inventory() {
       .then(setSnap)
       .catch((e) => setError(describe(e)))
       .finally(() => setLoading(false));
+    uiSettingsService
+      .getInventoryFilters<InventoryFilters>()
+      .then((saved) => setF(restoreFilters(saved)))
+      .finally(() => setFiltersLoaded(true));
   }, []);
+
+  // Remember filters (debounced) so they survive a restart.
+  useEffect(() => {
+    if (!filtersLoaded) return;
+    window.clearTimeout(saveTimer.current);
+    saveTimer.current = window.setTimeout(() => uiSettingsService.setInventoryFilters(f).catch(() => {}), 400);
+  }, [f, filtersLoaded]);
+
+  const set = (patch: Partial<InventoryFilters>) => setF((prev) => ({ ...prev, ...patch }));
 
   const refresh = async () => {
     setRefreshing(true);
@@ -71,40 +79,28 @@ export function Inventory() {
     }
   };
 
-  const data = snap?.items ?? null;
-  const items = useMemo(() => {
-    if (!data) return [];
-    const q = query.trim().toLowerCase();
-    const list = data.filter(
-      (i) =>
-        (category === "All" || i.skin.category === category) &&
-        (wear === "All" || i.wear === wear) &&
-        (!stOnly || i.stattrak) &&
-        (!stickersOnly || i.stickers.length > 0) &&
-        (!q || i.marketHashName.toLowerCase().includes(q) || i.skin.name.toLowerCase().includes(q) || i.stickers.some((s) => s.sticker.name.toLowerCase().includes(q))),
-    );
-    const cmp: Record<Sort, (a: InventoryItem, b: InventoryItem) => number> = {
-      "value-desc": (a, b) => b.prices.csfloat.amount - a.prices.csfloat.amount,
-      "value-asc": (a, b) => a.prices.csfloat.amount - b.prices.csfloat.amount,
-      "float-asc": (a, b) => (a.float ?? 2) - (b.float ?? 2),
-      rarity: (a, b) => RARITY_ORDER.indexOf(a.skin.rarity.name) - RARITY_ORDER.indexOf(b.skin.rarity.name),
-      name: (a, b) => a.skin.name.localeCompare(b.skin.name),
-    };
-    return [...list].sort(cmp[sort]);
-  }, [data, query, category, wear, stOnly, stickersOnly, sort]);
+  const data = useMemo(() => snap?.items ?? [], [snap]);
+  const items = useMemo(() => applyFilters(data, f), [data, f]);
+  const rarities = useMemo(() => raritiesIn(data), [data]);
+  const activeFilters = (Object.keys(DEFAULT_FILTERS) as (keyof InventoryFilters)[]).filter((k) => k !== "view" && k !== "sort" && f[k] !== DEFAULT_FILTERS[k]).length;
 
-  const selected = data?.find((i) => i.assetId === selectedId) ?? null;
+  const selected = data.find((i) => i.assetId === selectedId) ?? null;
   const total = items.reduce((s, i) => s + i.prices.csfloat.amount, 0);
   const live = snap?.origin === "live";
   const desktop = isTauri();
 
+  const onItem = (i: InventoryItem) => {
+    if (compareMode) setCompareIds((ids) => toggleCompare(ids, i.assetId));
+    else setSelectedId(i.assetId);
+  };
+
   return (
-    <div className={`page page--split ${selected ? "has-detail" : ""}`}>
+    <div className={`page page--split ${selected && !compareMode ? "has-detail" : ""}`}>
       <div className="page__main">
         <PageHeader
           title="Inventory"
           sample={!desktop}
-          subtitle={data ? `${items.length} of ${data.length} items · ${formatMoney(total)} at sample CSFloat prices` : undefined}
+          subtitle={snap ? `${items.length} of ${data.length} items · ${formatMoney(total)} USD at sample CSFloat prices · all owned` : undefined}
           actions={
             <>
               {desktop && (
@@ -118,8 +114,8 @@ export function Inventory() {
                 </span>
               )}
               <Segmented
-                value={view}
-                onChange={setView}
+                value={f.view}
+                onChange={(view) => set({ view })}
                 options={[
                   { value: "grid", label: <><Icon name="grid" size={15} />Grid</> },
                   { value: "list", label: <><Icon name="list" size={15} />List</> },
@@ -140,62 +136,108 @@ export function Inventory() {
         )}
 
         <div className="toolbar">
-          <SearchInput value={query} onChange={setQuery} placeholder="Search items or stickers" />
-          <select value={wear} onChange={(e) => setWear(e.target.value as "All" | Wear)} aria-label="Exterior">
+          <SearchInput value={f.query} onChange={(query) => set({ query })} placeholder="Search items, stickers or collections" />
+          <select value={f.wear} onChange={(e) => set({ wear: e.target.value as "All" | Wear })} aria-label="Exterior">
             <option value="All">All exteriors</option>
             {WEARS.map((w) => <option key={w}>{w}</option>)}
           </select>
-          <select value={sort} onChange={(e) => setSort(e.target.value as Sort)} aria-label="Sort">
-            <option value="value-desc">Value: high to low</option>
-            <option value="value-asc">Value: low to high</option>
+          <select value={f.rarity} onChange={(e) => set({ rarity: e.target.value })} aria-label="Rarity">
+            <option value="All">All rarities</option>
+            {rarities.map((r) => <option key={r}>{r}</option>)}
+          </select>
+          <select value={f.tradable} onChange={(e) => set({ tradable: e.target.value as InventoryFilters["tradable"] })} aria-label="Tradable">
+            <option value="all">Tradable or not</option>
+            <option value="tradable">Tradable now</option>
+            <option value="hold">On trade hold</option>
+          </select>
+          <select value={f.sort} onChange={(e) => set({ sort: e.target.value as Sort })} aria-label="Sort">
+            <option value="value-desc">Price: high to low</option>
+            <option value="value-asc">Price: low to high</option>
             <option value="float-asc">Float: lowest first</option>
+            <option value="float-desc">Float: highest first</option>
+            <option value="category">Category</option>
             <option value="rarity">Rarity</option>
             <option value="name">Name</option>
           </select>
-          <button className={`chip ${stOnly ? "is-on" : ""}`} onClick={() => setStOnly(!stOnly)}>StatTrak™</button>
-          <button className={`chip ${stickersOnly ? "is-on" : ""}`} onClick={() => setStickersOnly(!stickersOnly)}>Has stickers</button>
         </div>
         <div className="chips">
           {CATEGORIES.map((c) => (
-            <button key={c} className={`chip ${category === c ? "is-on" : ""}`} onClick={() => setCategory(c)}>
+            <button key={c} className={`chip ${f.category === c ? "is-on" : ""}`} onClick={() => set({ category: c })}>
               {c}
-              {data && <small>{c === "All" ? data.length : data.filter((i) => i.skin.category === c).length}</small>}
+              <small>{c === "All" ? data.length : data.filter((i) => i.skin.category === c).length}</small>
             </button>
           ))}
+          <span className="chips__sep" />
+          <button className={`chip ${f.stattrak ? "is-on" : ""}`} onClick={() => set({ stattrak: !f.stattrak })}>StatTrak™</button>
+          <button className={`chip ${f.souvenir ? "is-on" : ""}`} onClick={() => set({ souvenir: !f.souvenir })}>Souvenir</button>
+          <button className={`chip ${f.stickers ? "is-on" : ""}`} onClick={() => set({ stickers: !f.stickers })}>Has stickers</button>
+          {activeFilters > 0 && (
+            <button className="link-btn" onClick={() => setF({ ...DEFAULT_FILTERS, view: f.view, sort: f.sort })}>Clear filters ({activeFilters})</button>
+          )}
+          <span className="chips__spacer" />
+          <button
+            className={`chip ${compareMode ? "is-on" : ""}`}
+            onClick={() => {
+              setCompareMode(!compareMode);
+              setCompareIds([]);
+              setSelectedId(null);
+            }}
+          >
+            <Icon name="list" size={14} />Compare
+          </button>
         </div>
 
+        {compareMode && (
+          <div className="compare-bar">
+            <span>
+              {compareIds.length === 0 ? `Select 2 to ${MAX_COMPARE} items to compare.` : `${compareIds.length} of ${MAX_COMPARE} selected`}
+            </span>
+            <button className="btn btn--primary" disabled={compareIds.length < 2} onClick={() => setShowCompare(true)}>Compare side by side</button>
+            {compareIds.length > 0 && <button className="btn btn--ghost" onClick={() => setCompareIds([])}>Clear</button>}
+          </div>
+        )}
+
         {loading ? (
-          <Loading label={live ? "Loading your inventory…" : "Loading…"} />
-        ) : !data ? (
+          <Loading label={desktop ? "Loading your inventory…" : "Loading…"} />
+        ) : !snap ? (
           <Empty title="No inventory loaded" hint="Use Refresh to load it from Steam." />
         ) : data.length === 0 ? (
           <Empty title="Your CS2 inventory is empty" hint="Items you get in CS2 appear here after a refresh." />
         ) : items.length === 0 ? (
           <Empty title="No items match" hint="Try clearing a filter or the search." />
-        ) : view === "grid" ? (
+        ) : f.view === "grid" ? (
           <div className="item-grid">
             {items.map((i) => (
-              <ItemCard key={i.assetId} item={i} selected={i.assetId === selectedId} onClick={() => setSelectedId(i.assetId)} />
+              <ItemCard
+                key={i.assetId}
+                item={i}
+                selected={compareMode ? compareIds.includes(i.assetId) : i.assetId === selectedId}
+                checkable={compareMode}
+                onClick={() => onItem(i)}
+              />
             ))}
           </div>
         ) : (
           <table className="item-table">
             <thead>
-              <tr><th /><th>Item</th><th>Exterior</th><th>Float</th><th>Seed</th><th>Stickers</th><th>CSFloat</th><th>Steam</th></tr>
+              <tr><th /><th>Item</th><th>Exterior</th><th>Float</th><th>Seed</th><th>Stickers</th><th>Price</th></tr>
             </thead>
             <tbody>
               {items.map((i) => {
                 const n = splitName(i.skin.name);
+                const on = compareMode ? compareIds.includes(i.assetId) : i.assetId === selectedId;
                 return (
-                  <tr key={i.assetId} className={i.assetId === selectedId ? "is-selected" : ""} onClick={() => setSelectedId(i.assetId)} style={{ ["--rarity" as string]: i.skin.rarity.color }}>
+                  <tr key={i.assetId} className={on ? "is-selected" : ""} onClick={() => onItem(i)} style={{ ["--rarity" as string]: i.skin.rarity.color }}>
                     <td className="item-table__art"><ItemArt src={i.skin.image} alt={i.skin.name} rarity={i.skin.rarity} size="sm" /></td>
-                    <td><strong>{i.stattrak && <span className="st">ST™ </span>}{n.weapon}</strong><small>{n.finish || i.itemType}</small></td>
+                    <td>
+                      <strong>{i.stattrak && <span className="st">ST™ </span>}{i.souvenir && <span className="st">Souvenir </span>}{n.weapon}</strong>
+                      <small>{n.finish || i.itemType}</small>
+                    </td>
                     <td>{i.wear ?? "—"}{!i.tradable && <> <Tag tone="warn">Hold</Tag></>}</td>
                     <td className="mono">{i.float !== null ? i.float.toFixed(6) : "—"}</td>
                     <td className="mono">{i.paintSeed ?? "—"}</td>
                     <td><StickerRow stickers={i.stickers} size={22} /></td>
                     <td><PriceTag price={i.prices.csfloat} compact /></td>
-                    <td><PriceTag price={i.prices.steam} compact /></td>
                   </tr>
                 );
               })}
@@ -203,7 +245,61 @@ export function Inventory() {
           </table>
         )}
       </div>
-      {selected && <ItemDetailPanel item={selected} onClose={() => setSelectedId(null)} />}
+      {selected && !compareMode && <ItemDetailPanel item={selected} onClose={() => setSelectedId(null)} />}
+      {showCompare && (
+        <CompareModal items={compareIds.map((id) => data.find((i) => i.assetId === id)).filter((i): i is InventoryItem => !!i)} onClose={() => setShowCompare(false)} />
+      )}
     </div>
+  );
+}
+
+function CompareModal({ items, onClose }: { items: InventoryItem[]; onClose: () => void }) {
+  const rows: { label: string; render: (i: InventoryItem) => React.ReactNode }[] = [
+    { label: "Rarity", render: (i) => <RarityTag rarity={i.skin.rarity} /> },
+    { label: "Type", render: (i) => i.itemType || i.skin.category },
+    { label: "Exterior", render: (i) => i.wear ?? "—" },
+    {
+      label: "Float",
+      render: (i) =>
+        i.float !== null ? (
+          <div className="cmpi__float"><FloatBar value={i.float} min={i.skin.minFloat} max={i.skin.maxFloat} /><small className="muted">{floatSourceLabel(i.floatSource)}</small></div>
+        ) : (
+          <span className="muted">Not available</span>
+        ),
+    },
+    { label: "Paint seed", render: (i) => <span className="mono">{i.paintSeed ?? "—"}</span> },
+    { label: "Collection", render: (i) => i.collection ?? "—" },
+    {
+      label: "Stickers",
+      render: (i) =>
+        i.stickers.length ? (
+          <ul className="cmpi__stickers">{i.stickers.map((s) => <li key={s.slot}>{s.sticker.name.replace(/^(Sticker|Patch|Charm) \| /, "")}</li>)}</ul>
+        ) : (
+          <span className="muted">None</span>
+        ),
+    },
+    { label: "StatTrak™ / Souvenir", render: (i) => [i.stattrak && "StatTrak™", i.souvenir && "Souvenir"].filter(Boolean).join(", ") || "No" },
+    { label: "Tradable", render: (i) => (i.tradable ? "Yes" : "Trade hold") },
+    { label: "Price", render: (i) => <PriceTag price={i.prices.csfloat} /> },
+  ];
+  return (
+    <Modal title={`Compare ${items.length} items`} onClose={onClose} wide>
+      <div className="cmpi" style={{ ["--cols" as string]: items.length }}>
+        <div className="cmpi__head" />
+        {items.map((i) => (
+          <div key={i.assetId} className="cmpi__item" style={{ ["--rarity" as string]: i.skin.rarity.color }}>
+            <ItemArt src={i.skin.image} alt={i.skin.name} rarity={i.skin.rarity} size="sm" />
+            <strong>{i.skin.name}</strong>
+            <Tag tone="ok">Owned</Tag>
+          </div>
+        ))}
+        {rows.map((r) => (
+          <div key={r.label} className="cmpi__row">
+            <div className="cmpi__label">{r.label}</div>
+            {items.map((i) => <div key={i.assetId} className="cmpi__cell">{r.render(i)}</div>)}
+          </div>
+        ))}
+      </div>
+    </Modal>
   );
 }

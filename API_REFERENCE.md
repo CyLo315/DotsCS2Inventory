@@ -65,9 +65,10 @@ The web view talks to Rust only through these commands (`src-tauri/src/commands.
 | `auth_steam_start`, `auth_steam_cancel` | Steam OpenID sign-in in the browser (5 min timeout) |
 | `inventory_get`, `inventory_refresh` | Cached inventory; load from Steam within the refresh limits |
 | `discord_set` | Discord prompt state: pending, later, joined, dismissed |
-| `settings_set` | Whitelisted settings (currently `currency`) |
+| `settings_get`, `settings_set` | Whitelisted settings: `currency`, `inventory_filters` |
 | `secret_status`, `secret_set`, `secret_clear` | CSFloat / Steam Web API keys in Credential Manager; status returns booleans only |
 | `catalog_status`, `catalog_sync`, `catalog_skins`, `catalog_stickers` | Item catalogue |
-| `loadout_get`, `loadout_set_slot`, `loadout_replace`, `loadout_set_budget` | Loadouts |
+| `loadout_list`, `loadout_get`, `loadout_create`, `loadout_rename`, `loadout_duplicate`, `loadout_delete` | Manage loadouts |
+| `loadout_set_slot`, `loadout_replace`, `loadout_set_budget`, `loadout_set_slot_budget` | Slots and budgets |
 | `wishlist_list`, `wishlist_add`, `wishlist_update`, `wishlist_remove` | Wishlist |
 | `craft_list`, `craft_save`, `craft_delete` | Sticker crafts |
