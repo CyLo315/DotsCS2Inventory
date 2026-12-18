@@ -1,0 +1,578 @@
+[
+ {
+  "id": "sticker-37",
+  "name": "Sticker | Crown (Foil)",
+  "rarity": {
+   "name": "Exotic",
+   "color": "#d32ce6"
+  },
+  "type": "Other",
+  "effect": "Foil",
+  "tournament": "",
+  "image": "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGJai0ki7VeTHjNm1PHic4ERmpsj3-FbwTyL3kZ_ssycDt6v4PvU_dvTGDWGWl-xwtLZoS36ykB4ltTvXy42seS_EPFQpC8BuBbldJQkRI1c"
+ },
+ {
+  "id": "sticker-103",
+  "name": "Sticker | Howling Dawn",
+  "rarity": {
+   "name": "Contraband",
+   "color": "#e4ae39"
+  },
+  "type": "Other",
+  "effect": "Other",
+  "tournament": "",
+  "image": "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGJai0ki7VeTHjMmuOHaC619h7delpVHoVhH4kJHf-SNM4bz9bKY_dPWQWDCUkLxy57g_H3DgkB5w42uAzIv4I3meOAQlApdwFO5YrFDmxUNp_lL7"
+ },
+ {
+  "id": "sticker-60",
+  "name": "Sticker | iBUYPOWER (Holo) | Katowice 2014",
+  "rarity": {
+   "name": "Remarkable",
+   "color": "#8847ff"
+  },
+  "type": "Team",
+  "effect": "Holo",
+  "tournament": "2014 EMS One Katowice",
+  "image": "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGJai0ki7VeTHjM-sJnCW8Vli_YTxuAm2FVL4nIP57S1M6uCRYKthL77KW2XAkr91tLQ-S33iwhly62jcn9yrcy2fOlBxA5JyRuVf40W7xoC2Kaq8sK3FB_Eg"
+ },
+ {
+  "id": "sticker-76",
+  "name": "Sticker | Titan (Holo) | Katowice 2014",
+  "rarity": {
+   "name": "Remarkable",
+   "color": "#8847ff"
+  },
+  "type": "Team",
+  "effect": "Holo",
+  "tournament": "2014 EMS One Katowice",
+  "image": "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGJai0ki7VeTHjM-sJnCW8Vli_YTxuAm2FVLll4Lh8x1T4P6hJqZrJfHAXjXGkr0i4rc_GSjixEh35GSAnNr8IyqSbg8kA8ciRrQJshGm0oqwlCzKr50"
+ },
+ {
+  "id": "sticker-74",
+  "name": "Sticker | Reason Gaming (Holo) | Katowice 2014",
+  "rarity": {
+   "name": "Remarkable",
+   "color": "#8847ff"
+  },
+  "type": "Team",
+  "effect": "Holo",
+  "tournament": "2014 EMS One Katowice",
+  "image": "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGJai0ki7VeTHjM-sJnCW8Vli_YTxuAm2FVLjm5fz8ixk5_2iZ-o-I6PDX2HFxbsmtORsG3jgxEQm6mWHm9r9In_EbVV0DZciELULsRO-jJS5YC3mluwy"
+ },
+ {
+  "id": "sticker-70",
+  "name": "Sticker | Natus Vincere (Holo) | Katowice 2014",
+  "rarity": {
+   "name": "Remarkable",
+   "color": "#8847ff"
+  },
+  "type": "Team",
+  "effect": "Holo",
+  "tournament": "2014 EMS One Katowice",
+  "image": "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGJai0ki7VeTHjM-sJnCW8Vli_YTxuAm2FVL_n4DpwipU4_3gav08c6jBWzHElbck5ONvGX2yxU8m6mnXwtetcnOfOgMiCJclRbIMsg74zIPTbZA4cw"
+ },
+ {
+  "id": "sticker-107",
+  "name": "Sticker | Flammable (Foil)",
+  "rarity": {
+   "name": "Exotic",
+   "color": "#d32ce6"
+  },
+  "type": "Other",
+  "effect": "Foil",
+  "tournament": "",
+  "image": "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGJai0ki7VeTHjMmuOHaC619h7delpV_rQBD8n5Ts-B1d4PuiJvQ9I_WWDWSWlb8k5bA4SnDjxUshsTnVyoutcXyXPQciDJN0R-EOshim0oqw3mezwEo"
+ },
+ {
+  "id": "sticker-108",
+  "name": "Sticker | Headhunter (Foil)",
+  "rarity": {
+   "name": "Exotic",
+   "color": "#d32ce6"
+  },
+  "type": "Other",
+  "effect": "Foil",
+  "tournament": "",
+  "image": "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGJai0ki7VeTHjMmuOHaC619h7delpVHiQBn5i5j0-DBk6f2nZOppcqiSWTXFwOwksbFrHnmxxUx352ncn9ehI3uXP1QiD5p5QrIL4Ba6jJS5YBlVjhXJ"
+ },
+ {
+  "id": "sticker-181",
+  "name": "Sticker | Nelu the Bear",
+  "rarity": {
+   "name": "High Grade",
+   "color": "#4b69ff"
+  },
+  "type": "Other",
+  "effect": "Other",
+  "tournament": "",
+  "image": "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGJai0ki7VeTHjMmuOHaC619h7dempVfiTQjllpPi-CNJofT8MPU6dKXGWjfAk-ol5-c8SnqwwBkisGrVzI2hcXiUa1QlCZsjRbYU8k7vnUZEXqM"
+ },
+ {
+  "id": "sticker-4512",
+  "name": "Sticker | Gold Web (Foil)",
+  "rarity": {
+   "name": "Exotic",
+   "color": "#d32ce6"
+  },
+  "type": "Other",
+  "effect": "Foil",
+  "tournament": "",
+  "image": "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGJai0ki7VeTHjNmpNG-D4ERw8Ljj71uoRhL9mqn3-CBk4f28ZaVhbqaRCGbAmOt157A-GHDqwx4m5TuEyYyodCmXaldxDZQhE-4IsBLpkdP5d7S1feagbts"
+ },
+ {
+  "id": "sticker-260",
+  "name": "Sticker | Drug War Veteran",
+  "rarity": {
+   "name": "High Grade",
+   "color": "#4b69ff"
+  },
+  "type": "Other",
+  "effect": "Other",
+  "tournament": "",
+  "image": "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGJai0ki7VeTHjMmuOHaC619h7dempV31VBrmn4T2-DZe_fOgJvRud6GVCGbHxO8v5ec_SX7nxx51sWnTnt6hIiiUP1R0W8ZwRLVZshOm0oqw0rsyoCA"
+ },
+ {
+  "id": "sticker-31",
+  "name": "Sticker | Bish (Holo)",
+  "rarity": {
+   "name": "Remarkable",
+   "color": "#8847ff"
+  },
+  "type": "Other",
+  "effect": "Holo",
+  "tournament": "",
+  "image": "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGJai0ki7VeTHjNm1PHic4ERmpsj240rvfhX-kpmu-yBevqP2O_E4I6mVDTCWlLYjtblvG3vglEt-4m3VzdmpIimSOAImWIwwG7DEtAgJ5w"
+ },
+ {
+  "id": "sticker-15",
+  "name": "Sticker | Aces High (Holo)",
+  "rarity": {
+   "name": "Remarkable",
+   "color": "#8847ff"
+  },
+  "type": "Other",
+  "effect": "Holo",
+  "tournament": "",
+  "image": "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGJai0ki7VeTHjNm1NHWT5ERxu4b370rYSRT2lqno8i5UoaH8OaU6c6SVX2bIx7lz6eAxTXnizUVx4GTXnompcSjEPQR1A5slEe4U8k7vp1iwRKc"
+ },
+ {
+  "id": "sticker-1072",
+  "name": "Sticker | MLG (Holo) | MLG Columbus 2016",
+  "rarity": {
+   "name": "Remarkable",
+   "color": "#8847ff"
+  },
+  "type": "Event",
+  "effect": "Holo",
+  "tournament": "2016 MLG Columbus",
+  "image": "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGJai0ki7VeTHjMmuOW6a50NmptelvBbqTRrOlpns8mwD7KWobvw5cvbCXD7FkeoutbcwG3zjxxtwsWTSz9r8JXmXPwZ1DsckW6dU5XL5DTzo"
+ },
+ {
+  "id": "sticker-1076",
+  "name": "Sticker | reltuC (Foil) | MLG Columbus 2016",
+  "rarity": {
+   "name": "Exotic",
+   "color": "#d32ce6"
+  },
+  "type": "Autograph",
+  "effect": "Foil",
+  "tournament": "2016 MLG Columbus",
+  "image": "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGJai0ki7VeTHjMmuOW6a50NmptelvBb0SBrOjJPs6TdY0PShYagjdKLGDD_DkOgn6ORvTnznxExy5mzXnNescHnBZgYkDJtyFOIPs0Sww8qnab0CrpYgfw"
+ },
+ {
+  "id": "sticker-1382",
+  "name": "Sticker | ESL (Holo) | Cologne 2016",
+  "rarity": {
+   "name": "Remarkable",
+   "color": "#8847ff"
+  },
+  "type": "Event",
+  "effect": "Holo",
+  "tournament": "2016 ESL One Cologne",
+  "image": "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGJai0ki7VeTHjMmuOXSQ61MnpNaipVz0TSL5kZrvs3Ve7qeoavxoIvWXXzLHlrok4LE-GCzlwRxw5T-HmN-gcijDbQd1CsZuBbldJyb8L7A"
+ },
+ {
+  "id": "sticker-1386",
+  "name": "Sticker | reltuC (Foil) | Cologne 2016",
+  "rarity": {
+   "name": "Exotic",
+   "color": "#d32ce6"
+  },
+  "type": "Autograph",
+  "effect": "Foil",
+  "tournament": "2016 ESL One Cologne",
+  "image": "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGJai0ki7VeTHjMmuOXSQ61MnpNaipUruRiLjm5r06CFk6f2nZOo6d_WVDWXBx7dy5bk6Tiy1lkUjtmiDnIygcCifawUnW8d2EeILtBfqjJS5YHBbG1dp"
+ },
+ {
+  "id": "sticker-1803",
+  "name": "Sticker | ELEAGUE (Holo) | Atlanta 2017",
+  "rarity": {
+   "name": "Remarkable",
+   "color": "#8847ff"
+  },
+  "type": "Event",
+  "effect": "Holo",
+  "tournament": "2017 ELEAGUE Atlanta",
+  "image": "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGJai0ki7VeTHjMu1OXqZ8VcnpNajpVzrRBz2i5Pf9S1X4Lz6PKc0eaaRXmHDxbsvtrE5HC2yzUx25DyBwt__JCrBaVQiApR4RuVfrFDmxWWxPZQ-"
+ },
+ {
+  "id": "sticker-1824",
+  "name": "Sticker | STYKO (Foil) | Atlanta 2017",
+  "rarity": {
+   "name": "Exotic",
+   "color": "#d32ce6"
+  },
+  "type": "Autograph",
+  "effect": "Foil",
+  "tournament": "2017 ELEAGUE Atlanta",
+  "image": "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGJai0ki7VeTHjMu1OXqZ8VcnpNajpUruRiLiio_r8h1d4PuiJvc0daiXX2HIxLkg4OQ6FnGwxxsi4m3Ry9-qeSmVb1QgCZskEOAD4ESm0oqwH1a1-KI"
+ },
+ {
+  "id": "sticker-2128",
+  "name": "Sticker | PGL (Holo) | Krakow 2017",
+  "rarity": {
+   "name": "Remarkable",
+   "color": "#8847ff"
+  },
+  "type": "Event",
+  "effect": "Holo",
+  "tournament": "2017 PGL Krakow",
+  "image": "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGJai0ki7VeTHjMGzNHCY8gQlpdC7-l7rfhX-kpmuqSFY7aSoPqE1cfbCCj7Bmbl147A4SXi1wxt1tjvUztarc3iQP1NzC4wwG7AC5IvZUA"
+ },
+ {
+  "id": "sticker-2149",
+  "name": "Sticker | device (Foil) | Krakow 2017",
+  "rarity": {
+   "name": "Remarkable",
+   "color": "#8847ff"
+  },
+  "type": "Autograph",
+  "effect": "Foil",
+  "tournament": "2017 PGL Krakow",
+  "image": "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGJai0ki7VeTHjMGzNHCY8gQlpdC7-VDgfhn0iJ_j-B1d4PuiJqU5IaiXDzDExbcgtbFrF36xwUt24juDytz6JC3FbwQgXpB0RuQKt0Km0oqw17nPCWo"
+ },
+ {
+  "id": "sticker-2533",
+  "name": "Sticker | ELEAGUE (Holo) | Boston 2018",
+  "rarity": {
+   "name": "Remarkable",
+   "color": "#8847ff"
+  },
+  "type": "Event",
+  "effect": "Holo",
+  "tournament": "2018 ELEAGUE Boston",
+  "image": "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGJai0ki7VeTHjMiuJm-Y6wQlpd-771XiQBrkm6no8i5Uoab8bPA7eKLEV2XIlbsn57NrGyuwwU0h6m2Em4qud3nGOwRxD5YiRO8U8k7vtUt7xs0"
+ },
+ {
+  "id": "sticker-2562",
+  "name": "Sticker | AdreN (Foil) | Boston 2018",
+  "rarity": {
+   "name": "Remarkable",
+   "color": "#8847ff"
+  },
+  "type": "Autograph",
+  "effect": "Foil",
+  "tournament": "2018 ELEAGUE Boston",
+  "image": "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGJai0ki7VeTHjMiuJm-Y6wQlpd-7-VDgfhz1jJPu9jhk6f2nZOppIvLKXDDEmb1wsrE_Gnzhlk0h5DzQn4msJy3DOw8gCcB3TbNcuka_jJS5YC5uvY0u"
+ },
+ {
+  "id": "sticker-3052",
+  "name": "Sticker | FACEIT (Holo) | London 2018",
+  "rarity": {
+   "name": "Remarkable",
+   "color": "#8847ff"
+  },
+  "type": "Event",
+  "effect": "Holo",
+  "tournament": "2018 FACEIT London",
+  "image": "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGJai0ki7VeTHjMauO3-Y6wQlpd-77FjkRBTloZ7v8S0V7qX-Pv05c_bBCjWWkLYltLNqHHy3l0905zvTm9euJyrBPAJxXpZzEflK7Ec4tMqhSg"
+ },
+ {
+  "id": "sticker-3080",
+  "name": "Sticker | Golden | London 2018",
+  "rarity": {
+   "name": "High Grade",
+   "color": "#4b69ff"
+  },
+  "type": "Autograph",
+  "effect": "Other",
+  "tournament": "2018 FACEIT London",
+  "image": "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGJai0ki7VeTHjMauO3-Y6wQlpd-7-VDgfhr-kpLl82xYtqL-MKZreKbHWWLHmLsv4rJsGnywlBx_t2_Tno37dHORaQRyDpd1W6dU5W68nFLh"
+ },
+ {
+  "id": "sticker-3557",
+  "name": "Sticker | IEM (Holo) | Katowice 2019",
+  "rarity": {
+   "name": "Remarkable",
+   "color": "#8847ff"
+  },
+  "type": "Event",
+  "effect": "Holo",
+  "tournament": "2019 IEM Katowice",
+  "image": "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGJai0ki7VeTHjMGgIXSA7FVwptelsxbuRBDOlpns8mxfuvaoMaI0caWSDT-WmL0us7U4GH7kzBxy4m6HyNuqeXOQPQIiApQjW6dU5dIXhd-a"
+ },
+ {
+  "id": "sticker-3586",
+  "name": "Sticker | Magisk (Foil) | Katowice 2019",
+  "rarity": {
+   "name": "Remarkable",
+   "color": "#8847ff"
+  },
+  "type": "Autograph",
+  "effect": "Foil",
+  "tournament": "2019 IEM Katowice",
+  "image": "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGJai0ki7VeTHjMGgIXSA7FVwptelsxb0SBrOk5fn9DFQ0PShYagjc6TFXjKRlLggtOU9TH3jlE4jtT7Xwo2rcHqTbQdyXpNxFLYJ4EW4k8qnab0Epyea9w"
+ },
+ {
+  "id": "sticker-4116",
+  "name": "Sticker | StarLadder (Holo) | Berlin 2019",
+  "rarity": {
+   "name": "Remarkable",
+   "color": "#8847ff"
+  },
+  "type": "Event",
+  "effect": "Holo",
+  "tournament": "2019 StarLadder Berlin",
+  "image": "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGJai0ki7VeTHjMikJ3ee6wQlpd67-U3mUyL5kZrvs3oI7ar7PKU4eaKRDz7GxL8ntrU4GSiyk0935mjWmNqoeSqSOA4lAsRuBbldQs0cuog"
+ },
+ {
+  "id": "sticker-4145",
+  "name": "Sticker | Magisk (Foil) | Berlin 2019",
+  "rarity": {
+   "name": "Remarkable",
+   "color": "#8847ff"
+  },
+  "type": "Autograph",
+  "effect": "Foil",
+  "tournament": "2019 StarLadder Berlin",
+  "image": "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGJai0ki7VeTHjMikJ3ee6wQlpd67-VDgfhDwmZ_z9h1d4PuiJqY7cKHBDz7BwL8vtrRsHijqlk5-5DuEzN34IHzEZlAiDcZ0F7UPtUOm0oqwn7BiqxQ"
+ },
+ {
+  "id": "sticker-5051",
+  "name": "Sticker | PGL (Holo) | Stockholm 2021",
+  "rarity": {
+   "name": "Remarkable",
+   "color": "#8847ff"
+  },
+  "type": "Event",
+  "effect": "Holo",
+  "tournament": "2021 PGL Stockholm",
+  "image": "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGJai0ki7VeTHjNm1Onic7QQlpta7-l7rfhX-kpmuqHdf6qGoMfU5dqDFWWPGlO1wtrU_Giu3xk9xtjmDydj8I3ySZw92XowwG7AdlpusCQ"
+ },
+ {
+  "id": "sticker-5130",
+  "name": "Sticker | s1mple (Holo) | Stockholm 2021",
+  "rarity": {
+   "name": "Remarkable",
+   "color": "#8847ff"
+  },
+  "type": "Autograph",
+  "effect": "Holo",
+  "tournament": "2021 PGL Stockholm",
+  "image": "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGJai0ki7VeTHjNm1Onic7QQlpta7-VDgfg6gk4bs-B1T4P6hJvBoI_PDWD-WmLh14OBqGSjmxkwi5jvUwtj6eHPCOwIgCZJ3QrRcu0Km0oqw-i9FFv4"
+ },
+ {
+  "id": "sticker-5369",
+  "name": "Sticker | PGL (Holo) | Antwerp 2022",
+  "rarity": {
+   "name": "Exotic",
+   "color": "#d32ce6"
+  },
+  "type": "Event",
+  "effect": "Holo",
+  "tournament": "2022 PGL Antwerp",
+  "image": "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGJai0ki7VeTHjMuvIWyS90YnpNWmpUngTSL5kZrvs3EI6qavPvVrdvXKDDTEwrkh6LYwTSrrwkgj4mnXzYugInKSaFJxC5NuBbldFmqf1g8"
+ },
+ {
+  "id": "sticker-5398",
+  "name": "Sticker | stavn (Holo) | Antwerp 2022",
+  "rarity": {
+   "name": "Exotic",
+   "color": "#d32ce6"
+  },
+  "type": "Autograph",
+  "effect": "Holo",
+  "tournament": "2022 PGL Antwerp",
+  "image": "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGJai0ki7VeTHjMuvIWyS90YnpNWmpUruRiLiipf28x1T4P6hJqdoJPHDDTTGlb0isrU-Hirjxh5ytW2HzoupeH2SaVIgXJV4E-Ne40Sm0oqwBQyi60g"
+ },
+ {
+  "id": "sticker-6059",
+  "name": "Sticker | IEM (Holo) | Rio 2022",
+  "rarity": {
+   "name": "Exotic",
+   "color": "#d32ce6"
+  },
+  "type": "Event",
+  "effect": "Holo",
+  "tournament": "IEM Rio 2022",
+  "image": "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGJai0ki7VeTHjNioOinHtwQ6_YL51VHoTRK_yJfipXJeuKD5Mfxsc6aQXWHIxbcn5eBoS3mykU9ysDvTzYqvdXuTaxhgVMV1SSvqfQ"
+ },
+ {
+  "id": "sticker-6088",
+  "name": "Sticker | Snappi (Holo) | Rio 2022",
+  "rarity": {
+   "name": "Exotic",
+   "color": "#d32ce6"
+  },
+  "type": "Autograph",
+  "effect": "Holo",
+  "tournament": "IEM Rio 2022",
+  "image": "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGJai0ki7VeTHjNioOinHtwQ6547z1UrpQA3hl6no8i5UoaOvO_w6c_bCW2SWk-oj4eM-Tn7llk5x4zjWytj9dy3EO1NxApF0Qe8U8k7v38wvOUg"
+ },
+ {
+  "id": "sticker-6706",
+  "name": "Sticker | BLAST.tv (Holo) | Paris 2023",
+  "rarity": {
+   "name": "Exotic",
+   "color": "#d32ce6"
+  },
+  "type": "Event",
+  "effect": "Holo",
+  "tournament": "BLAST.tv Paris 2023",
+  "image": "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGJai0ki7VeTHjNqgJ3KEtwYnp8j25krzfhX-kpmuq3Za6vD4PKY9d6XEDDOUlLYv6LdsS33klE5_sm_Rz42vI36XbQF0CIwwG7CcwkMjlA"
+ },
+ {
+  "id": "sticker-6735",
+  "name": "Sticker | FASHR (Holo) | Paris 2023",
+  "rarity": {
+   "name": "Exotic",
+   "color": "#d32ce6"
+  },
+  "type": "Autograph",
+  "effect": "Holo",
+  "tournament": "BLAST.tv Paris 2023",
+  "image": "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGJai0ki7VeTHjNqgJ3KEtwYnp8jn417YRxziloTf9S1X4LyqavBrcqOXXWbEwrlytbJrGCvhlB4j6j_Rz9msJC_EalR0CZZxRe4PrFDmxXcllgUt"
+ },
+ {
+  "id": "sticker-7352",
+  "name": "Sticker | PGL (Holo) | Copenhagen 2024",
+  "rarity": {
+   "name": "Exotic",
+   "color": "#d32ce6"
+  },
+  "type": "Event",
+  "effect": "Holo",
+  "tournament": "PGL Copenhagen 2024",
+  "image": "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGJai0ki7VeTHjMmxPSnHtwI65ID41VHoTRK_zcWz-SBZvautaaZvePGSWmbJmb9z4LNoGS-1xUpw6zjVzd2reH6XZhhgVMUkI5aYEQ"
+ },
+ {
+  "id": "sticker-7381",
+  "name": "Sticker | jL (Holo) | Copenhagen 2024",
+  "rarity": {
+   "name": "Exotic",
+   "color": "#d32ce6"
+  },
+  "type": "Autograph",
+  "effect": "Holo",
+  "tournament": "PGL Copenhagen 2024",
+  "image": "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGJai0ki7VeTHjMmxPSnHtwI6547z1VPrfhX-kpmupSQMv6b6avc4dfTDV2STxbgnsuM6Gn_ilBly5T6BzNyqJHyealN0C4wwG7DCMIuMZA"
+ },
+ {
+  "id": "sticker-8026",
+  "name": "Sticker | Perfect World (Holo) | Shanghai 2024",
+  "rarity": {
+   "name": "Exotic",
+   "color": "#d32ce6"
+  },
+  "type": "Event",
+  "effect": "Holo",
+  "tournament": "Perfect World Shanghai 2024",
+  "image": "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGJai0ki7VeTHjNmpNCnHtwI65JDL4lbrTlOhm5fm-3JduPT8O_FpIfOQWzeUkL8m5rlsFy_iwxkl5m_WyNj7JC6fcEZ-XWlKFqpu"
+ },
+ {
+  "id": "sticker-8055",
+  "name": "Sticker | Snax (Holo) | Shanghai 2024",
+  "rarity": {
+   "name": "Exotic",
+   "color": "#d32ce6"
+  },
+  "type": "Autograph",
+  "effect": "Holo",
+  "tournament": "Perfect World Shanghai 2024",
+  "image": "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGJai0ki7VeTHjNmpNCnHtwI6547z1UrpQAXOlpns8mxfuvT9O_Rsd6jBWGXAw7hy6LdoGXzqxE1ytmXRmNr_Inyebg4oX8Z5W6dU5Spdl4Xr"
+ },
+ {
+  "id": "sticker-8684",
+  "name": "Sticker | BLAST.tv (Holo) | Austin 2025",
+  "rarity": {
+   "name": "Exotic",
+   "color": "#d32ce6"
+  },
+  "type": "Event",
+  "effect": "Holo",
+  "tournament": "BLAST.tv Austin 2025",
+  "image": "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGJai0ki7VeTHjMu0JinHtwM69ovn_mbvThH-0MPmqScD7farP_JrJPLCWT7Ek-936LVtHXnlw0pytjjTzI2tdS-fPw8-SswnGIXtiCw"
+ },
+ {
+  "id": "sticker-8720",
+  "name": "Sticker | apEX (Foil) | Austin 2025",
+  "rarity": {
+   "name": "Remarkable",
+   "color": "#8847ff"
+  },
+  "type": "Autograph",
+  "effect": "Foil",
+  "tournament": "BLAST.tv Austin 2025",
+  "image": "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGJai0ki7VeTHjMu0JinHtwM6547z1Vj3RAXOmJnp8WwDu6X9OPI5d6fAVzPGkesn6bJqS3Dll00ltzjTztiscn-TPFB1ApMkW6dU5Ue0idLw"
+ },
+ {
+  "id": "sticker-9619",
+  "name": "Sticker | StarLadder (Holo) | Budapest 2025",
+  "rarity": {
+   "name": "Exotic",
+   "color": "#d32ce6"
+  },
+  "type": "Event",
+  "effect": "Holo",
+  "tournament": "StarLadder Budapest 2025",
+  "image": "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGJai0ki7VeTHjMi0MSnHtwM655P1-GbvThH-0MawqXpa7qH-OvRvcKKRVjKTl70k6LZoG33glh936mjcmd-rd3iSagQ-Sswnp24Xzcg"
+ },
+ {
+  "id": "sticker-9656",
+  "name": "Sticker | FalleN (Holo) | Budapest 2025",
+  "rarity": {
+   "name": "Exotic",
+   "color": "#d32ce6"
+  },
+  "type": "Autograph",
+  "effect": "Holo",
+  "tournament": "StarLadder Budapest 2025",
+  "image": "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGJai0ki7VeTHjMi0MSnHtwM6547z1V_mTRH0kKno8i5UoaurMaBscaTLXTeTwr505rlvSn-3k09-tm_Untetci_EOFAnXJJ3RrIU8k7vE-7FSHk"
+ },
+ {
+  "id": "sticker-10499",
+  "name": "Sticker | IEM (Holo) | Cologne 2026",
+  "rarity": {
+   "name": "Exotic",
+   "color": "#d32ce6"
+  },
+  "type": "Event",
+  "effect": "Holo",
+  "tournament": "IEM Cologne 2026",
+  "image": "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGJai0ki7VeTHjMmuOXSQ61MnpNWipVDiTCL5kZrvs3QIvqOoOP1rc6LLVz_FwO0g4Lc7HC2wxRhzsj_QyNqhIH6eb1AhX8NuBbldjH_N18U"
+ },
+ {
+  "id": "sticker-10535",
+  "name": "Sticker | ZywOo (Foil) | Cologne 2026",
+  "rarity": {
+   "name": "Remarkable",
+   "color": "#8847ff"
+  },
+  "type": "Autograph",
+  "effect": "Foil",
+  "tournament": "IEM Cologne 2026",
+  "image": "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGJai0ki7VeTHjMmuOXSQ61MnpNWipUruRiLrh4Hv8h1d4PuiJvFueaOXCjTEmegusrZtHizqkBt05jvWztmodn2ebQFzCsFzFOJc4xCm0oqwjJnHOZo"
+ },
+ {
+  "id": "sticker-11332",
+  "name": "Sticker | IEM (Holo, Ranked) | Cologne 2026",
+  "rarity": {
+   "name": "Exotic",
+   "color": "#d32ce6"
+  },
+  "type": "Event",
+  "effect": "Holo",
+  "tournament": "IEM Cologne 2026",
+  "image": "https://community.akamai.steamstatic.com/economy/image/i0CoZ81Ui0m-9KwlBY1L_18myuGuq1wfhWSaZgMttyVfPaERSR0Wqmu7LAocGJai0ki7VeTHjMmuOXSQ61MnpNWipVDiTCLjn5jr9Cxc0PqhZKsjefaVVmLCmL4jtLU8GSjqxE525W-Ewt7_cX7FOAEnC8F1EOIKshe7kcqnab3hzz6oUg"
+ }
+]
