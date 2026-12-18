@@ -321,7 +321,7 @@ export const uiSettingsService = {
 type RustWish = {
   id: number;
   catalogId: string;
-  wear: Wear;
+  wear: Wear | "";
   skin: CatalogSkin;
   targetCents: number;
   floatMin: number | null;
@@ -334,11 +334,11 @@ const WISHLIST_KEY = "dots.wishlist.v1";
 
 /** Wishlist row with its latest stored price (CSFloat lowest listing, else Steam lowest listing). */
 function fromRustWish(w: RustWish, book: Map<string, ItemPrices>): WishlistEntry {
-  const p = book.get(marketName(w.skin, w.wear));
+  const p = book.get(marketName(w.skin, w.wear || null));
   return {
     id: String(w.id),
     skin: w.skin,
-    wear: w.wear,
+    wear: w.wear || null,
     targetPrice: w.targetCents / 100,
     currentPrice: p ? bestPrice(p) : null,
     alert: w.alert,
@@ -352,7 +352,7 @@ export const wishlistService = {
   async getWishlist(): Promise<ServiceResult<WishlistEntry[]>> {
     if (!isTauri()) return sample(readLocalWishlist());
     const rows = await call<RustWish[]>("wishlist_list");
-    const book = await priceService.cached(rows.map((w) => marketName(w.skin, w.wear)));
+    const book = await priceService.cached(rows.map((w) => marketName(w.skin, w.wear || null)));
     return { data: rows.map((w) => fromRustWish(w, book)), origin: "live" };
   },
   /** Returns false if the same skin and exterior is already on the list. */
@@ -366,7 +366,7 @@ export const wishlistService = {
     return call<boolean>("wishlist_add", {
       item: {
         catalogId: entry.skin.id,
-        wear: entry.wear,
+        wear: entry.wear ?? "",
         skin: entry.skin,
         targetCents: Math.round(entry.targetPrice * 100),
         floatMin: null,

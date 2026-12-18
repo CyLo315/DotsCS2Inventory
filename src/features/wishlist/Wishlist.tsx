@@ -79,7 +79,7 @@ export function Wishlist() {
                 <ItemArt src={e.skin.image} alt={e.skin.name} rarity={e.skin.rarity} size="md" />
                 <div className="wish__name">
                   <strong>{n.weapon}</strong>
-                  <span>{n.finish} · {e.wear}</span>
+                  <span>{[n.finish, e.wear].filter(Boolean).join(" · ")}</span>
                 </div>
                 <PriceTag price={e.currentPrice} missing="No price yet, use Update prices" />
                 <label className="wish__target">

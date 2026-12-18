@@ -49,7 +49,8 @@ Notes:
 | `https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/api/en/skins.json` | Skin catalogue: names, weapon, rarity + colour, min/max float, StatTrak, team, image URL | None | **Verified (live)** 2026-12-18: downloaded (4.97 MB); 2,246 skins stored by the app (synced weekly by `catalog.rs`) |
 | `https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/api/en/stickers.json` | Sticker catalogue | None | **Verified (live)** 2026-12-18: downloaded (18.8 MB); 11,927 stickers stored by the app |
 | `https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/api/en/collections.json` | Collections | None | **Verified (live)** 2026-12-18: 110 collections stored by the app |
-| `https://community.akamai.steamstatic.com/economy/image/…` | Item images referenced by CSGO-API | None | **Verified (live)** 2026-12-18: images load in the prototype |
+| `https://community.akamai.steamstatic.com/economy/image/…` | Item images referenced by CSGO-API | None | **Verified (live)** 2026-12-18: images load in the app |
+| `https://community.akamai.steamstatic.com/economy/image/…/256fx256f` | 256×256 PNG with transparent background, used for colour palettes | None | **Verified (live)** 2026-12-18: HTTP 200 image/png (~29 KB); 782 images fetched 150 ms apart without errors |
 
 ## Inspect links
 
@@ -76,4 +77,5 @@ The web view talks to Rust only through these commands (`src-tauri/src/commands.
 | `wishlist_list`, `wishlist_add`, `wishlist_update`, `wishlist_remove` | Wishlist |
 | `prices_cached`, `price_steam`, `price_csfloat` | Stored prices; fetch one item from Steam / CSFloat (6 h reuse, back-off) |
 | `csfloat_listings`, `csfloat_sales` | CSFloat listing search and recent sales (needs the saved key) |
+| `palettes_get`, `palettes_analyse` | Cached colour palettes; analyse up to 40 skins per call |
 | `craft_list`, `craft_save`, `craft_delete` | Sticker crafts |

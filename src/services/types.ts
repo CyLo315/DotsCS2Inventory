@@ -204,7 +204,8 @@ export type StickerCraft = { id: string; name: string; catalogId: string; slots:
 export type WishlistEntry = {
   id: string;
   skin: CatalogSkin;
-  wear: Wear;
+  /** Null for stickers, which have no exterior. */
+  wear: Wear | null;
   targetPrice: number;
   currentPrice: Price | null;
   alert: boolean;

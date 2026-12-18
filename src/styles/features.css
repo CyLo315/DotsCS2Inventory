@@ -407,3 +407,38 @@
 .fee-fields { display: flex; gap: 14px; flex-wrap: wrap; }
 .fee-field { display: flex; flex-direction: column; gap: 4px; }
 .fee-field input { width: 140px; }
+
+/* ---------- Phase 7: Match Finder ---------- */
+.swatches { display: flex; height: 10px; border-radius: 3px; overflow: hidden; min-width: 80px; margin: 4px 0; }
+.match-base { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 14px; }
+.match-base__item { display: flex; flex-direction: column; gap: 8px; }
+.base-picker { display: flex; flex-direction: column; gap: 6px; }
+.match-base__card { display: flex; gap: 12px; align-items: center; padding: 8px 12px 8px 8px; border-radius: 12px; border: 1px solid var(--border); border-left: 3px solid var(--rarity); background: var(--surface); }
+.match-base__card > div { display: flex; flex-direction: column; flex: 1; min-width: 0; }
+.match-controls { display: flex; flex-direction: column; gap: 12px; margin-bottom: 12px; }
+.match-controls__row { display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap; }
+.match-controls__analyse { margin-left: auto; display: flex; align-items: center; gap: 12px; }
+.match-group { margin-top: 18px; }
+.match-group h3 { margin-bottom: 8px; }
+.match-row { margin-bottom: 14px; }
+.match-row__head { display: flex; align-items: baseline; gap: 12px; margin-bottom: 6px; }
+.match-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.match-card { display: flex; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); border-bottom: 3px solid var(--rarity); background: var(--surface); }
+.match-card__top { display: flex; align-items: center; justify-content: space-between; }
+.match-card__top .item-art--sm { width: 120px; }
+.match-card__score { text-align: right; }
+.match-card__score strong { font-size: 28px; color: var(--accent); }
+.match-card__name { font-size: 14px; }
+.match-card__why { font-size: 12.5px; color: var(--text-2); min-height: 34px; }
+.match-card__parts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; }
+.match-card__parts li { display: grid; grid-template-columns: 60px 1fr 40px; gap: 6px; align-items: center; font-size: 11px; color: var(--muted); text-transform: capitalize; }
+.match-bar { height: 5px; border-radius: 3px; background: var(--surface-3); overflow: hidden; }
+.match-bar span { display: block; height: 100%; background: var(--accent); }
+.match-card__foot { display: flex; justify-content: space-between; align-items: center; }
+.match-card__actions { display: flex; gap: 6px; }
+@media (max-width: 1280px) { .match-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } .match-base { grid-template-columns: 1fr; } }
+.slot-list__tools { display: flex; gap: 0; }
+.slot-list__tools .icon-btn { width: 24px; height: 24px; font-size: 16px; }
+.craft-tools { display: flex; gap: 6px; flex-wrap: wrap; }
+.craft-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+.craft-compare__col { display: flex; flex-direction: column; gap: 8px; }

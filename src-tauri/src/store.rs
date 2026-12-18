@@ -314,7 +314,9 @@ pub struct WishlistItem {
 const WEARS: [&str; 5] = ["Factory New", "Minimal Wear", "Field-Tested", "Well-Worn", "Battle-Scarred"];
 
 fn validate_wish(w: &WishlistItem) -> AppResult<()> {
-    if w.catalog_id.is_empty() || !WEARS.contains(&w.wear.as_str()) {
+    // Stickers have no exterior; every other item needs one.
+    let is_sticker = w.catalog_id.starts_with("sticker-");
+    if w.catalog_id.is_empty() || !(WEARS.contains(&w.wear.as_str()) || (is_sticker && w.wear.is_empty())) {
         return Err(AppError::invalid("Wishlist item needs a skin and a valid exterior"));
     }
     if w.target_cents < 0 {
@@ -661,6 +663,12 @@ mod tests {
         let mut bad = wish("skin-2");
         bad.wear = "Mint".into();
         assert!(wishlist_add(&conn, &bad).is_err());
+        let mut no_wear = wish("skin-3");
+        no_wear.wear = String::new();
+        assert!(wishlist_add(&conn, &no_wear).is_err(), "skins need an exterior");
+        let mut sticker = wish("sticker-crown");
+        sticker.wear = String::new();
+        assert!(wishlist_add(&conn, &sticker).unwrap(), "stickers have none");
     }
 
     #[test]

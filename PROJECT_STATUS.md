@@ -1,10 +1,19 @@
 # Project status
 
-**Current phase:** 6 – Steam Community Market and CSFloat prices (Steam verified live; CSFloat waiting for the owner's API key)
+**Current phase:** 7 – Skin Workshop and matching engine (complete). CSFloat live check still pending the owner's API key.
 **Last updated:** 2026-12-18
 **Plan:** https://claude.ai/artifact/MdG7kQgTLXNAfpHtesW62t
 
 ## Done
+
+### Phase 7 – Skin Workshop and matching engine
+- **Colour palettes (Rust):** official skin images from Steam's image CDN at 256×256, transparent background removed, k-means (k = 5) in CIELAB, shades closer than CIEDE2000 8 merged, 3–5 dominant colours with surface share, cached in SQLite (`palettes`, versioned). Live: 782 skins analysed in 159 s on the owner's PC, then instant from the cache.
+- **Matching engine (TypeScript):** finish families and themes from rules plus a hand-checked tag table; score 0–100 = colour harmony 40% (Match or Contrast mode) + shared colours by CIEDE2000 25% + finish/pattern fit 20% + theme 15%; deterministic; each result explains its four parts in plain words. Method in `docs/MATCHING.md`, including the first tuning round after the live run (neutral grey/black skins were ranked too high).
+- **Match Finder screen:** knife and gloves as the base (owned or any catalogue skin, defaulting to the loadout's knife and gloves), Match/Contrast, colour and theme filters, per-weapon and total budgets using real prices, top 3 recommendations for AK-47, M4A1-S, M4A4, AWP, Galil AR, FAMAS, Glock-18, USP-S, Desert Eagle, P250, MAC-10, MP9, UMP-45, SSG 08, AUG and SG 553, with palette swatches and score bars. "Add to T / CT" puts a pick in the current loadout (as Owned if it is in the inventory, else Not owned).
+- **Skin Workshop:** five sticker slots on every weapon, approximate 2D positions per weapon shape (rifle, sniper, pistol, SMG, heavy) and labelled as approximate; add, replace, remove, move left/right; scrape preview; real sticker prices; save crafts; compare two saved crafts side by side with costs; add the craft's stickers to the Wishlist (stickers have no exterior; the wishlist now accepts them).
+- **Tests:** 57 Rust tests (+1 ignored real-data check) incl. CIEDE2000 reference pairs, Lab conversion and palette extraction on fixtures; 62 frontend tests incl. scoring determinism, explanation text, colour families of the sRGB primaries, filters, slot positions and moves.
+
+**Verified live (2026-12-18):** colour analysis of 782 skins; recommendations for a Doppler Karambit + Vice gloves (Match: AK-47 Case Hardened / Neon Rider share the deep blue; Contrast: AK-47 Gold Arabesque 75); Workshop with 5 slots and real sticker costs. "Add to loadout" and "Stickers to wishlist" were not clicked on the owner's data.
 
 ### Phase 6 – Real market prices
 - **Steam Community Market:** price overview per item in the Settings currency (lowest listing, median sale, 24 h volume), no login and no cookies. Requests are queued 3 s apart, prices are reused for 6 hours, and a 429 pauses Steam requests for 30 minutes. Steam price history needs a logged-in session and is not used; the UI says so. The old market search endpoint no longer works after the 23 Nov 2026 rebuild and is not used.
@@ -89,4 +98,5 @@
 ## Next actions
 
 1. Owner saves a CSFloat API key in Settings so CSFloat prices, listings and sales can be checked live.
-2. Phase 7 – Skin Workshop and matching engine.
+2. Owner tries the Match Finder with their own taste so the weights can be tuned.
+3. Phase 8 – Inspector polish, wishlist alerts, valuation dashboard, full test pass.

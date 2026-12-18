@@ -2,7 +2,7 @@
 
 CS2 companion desktop app for Windows. Read-only: it shows your inventory, plans loadouts, browses Steam Market and CSFloat prices, previews sticker crafts and tracks a wishlist. It never trades, buys, sells or asks for your Steam password.
 
-**Status:** Phase 6 – real Steam inventory and real market prices from the Steam Community Market (no login) and CSFloat (your API key), with fee-adjusted estimates. See [PROJECT_STATUS.md](PROJECT_STATUS.md).
+**Status:** Phase 7 – real Steam inventory and market prices, Loadout Studio, Skin Workshop and a colour-based Match Finder. CSFloat needs your API key. See [PROJECT_STATUS.md](PROJECT_STATUS.md) and [docs/MATCHING.md](docs/MATCHING.md).
 
 Stack: Tauri 2 · React 19 · TypeScript · Vite · Rust · SQLite (rusqlite) · Windows Credential Manager (keyring).
 
@@ -86,6 +86,10 @@ src/
 src-tauri/      Rust side: db, migrations, secrets, http, catalog, store, commands
 docs/           screenshots
 ```
+
+## Match Finder
+
+Pick a knife and gloves, press **Analyse colours** once (it downloads small official images and caches their colours), then choose **Match** or **Contrast**. Each recommendation shows a 0–100 score with its four parts explained. How it works: [docs/MATCHING.md](docs/MATCHING.md).
 
 ## Data and credits
 
