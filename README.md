@@ -2,7 +2,7 @@
 
 CS2 companion desktop app for Windows. Read-only: it shows your inventory, plans loadouts, browses Steam Market and CSFloat prices, previews sticker crafts and tracks a wishlist. It never trades, buys, sells or asks for your Steam password.
 
-**Status:** Phase 3 – desktop foundation: SQLite storage, Credential Manager keys, item catalogue sync, installer. Steam sign-in, inventory and prices are still simulated (marked SAMPLE). See [PROJECT_STATUS.md](PROJECT_STATUS.md).
+**Status:** Phase 4 – real Steam sign-in and your CS2 inventory (cached locally, floats from Steam or decoded inspect links). Prices are still sample data and marked SAMPLE until Phase 6. See [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
 Stack: Tauri 2 · React 19 · TypeScript · Vite · Rust · SQLite (rusqlite) · Windows Credential Manager (keyring).
 
@@ -92,3 +92,9 @@ docs/           screenshots
 Item names and images come from [ByMykel/CSGO-API](https://github.com/ByMykel/CSGO-API) (MIT). Item artwork belongs to Valve. Not affiliated with or endorsed by Valve, Steam or CSFloat.
 
 See [API_REFERENCE.md](API_REFERENCE.md) for the external endpoints and their status.
+
+## Using it
+
+1. Start DotsCS2Inventory and click **Sign in with Steam**. Steam's own sign-in page opens in your browser; the app only receives your public Steam ID.
+2. Your Steam **Inventory** privacy must be **Public** (Steam → Profile → Edit Profile → Privacy Settings). It is a separate setting from profile privacy.
+3. Open **Inventory**. It loads from Steam and is cached; **Refresh** is limited to once every 5 minutes so Steam does not block requests.

@@ -252,32 +252,65 @@ pub struct SteamItem {
 }
 
 /// Pulls names and images out of Steam's sticker/charm HTML block.
+/// Reads `name="value"` from inside one HTML tag.
+fn attr(tag: &str, name: &str) -> Option<String> {
+    let key = format!("{name}=\"");
+    let start = tag.find(&key)? + key.len();
+    let end = tag[start..].find('"')?;
+    Some(tag[start..start + end].replace("&amp;", "&").replace("&quot;", "\"").replace("&#39;", "'"))
+}
+
+fn kind_of(label: &str, default: &str) -> String {
+    match label {
+        "Patch" => "patch",
+        "Charm" => "charm",
+        "Sticker" => "sticker",
+        _ => default,
+    }
+    .to_string()
+}
+
+/// Steam's sticker/charm block: one `<img src=".." title="Sticker: NAME">` per slot, then
+/// `<br>Sticker: A, B` as plain text. Names can contain commas, so the per-image titles are used
+/// when present and the plain-text list only as a fallback.
 fn parse_attachments(html: &str) -> Vec<ItemSticker> {
-    let kind = if html.contains("keychain_info") { "charm" } else { "sticker" };
-    let images: Vec<String> = html
-        .match_indices("src=\"")
-        .filter_map(|(i, m)| {
-            let start = i + m.len();
-            html[start..].find('"').map(|end| html[start..start + end].to_string())
+    let default = if html.contains("keychain_info") { "charm" } else { "sticker" };
+    let from_images: Vec<ItemSticker> = html
+        .split("<img")
+        .skip(1)
+        .filter_map(|chunk| {
+            let tag = &chunk[..chunk.find('>').unwrap_or(chunk.len())];
+            let title = attr(tag, "title")?;
+            let (label, name) = title.split_once(": ")?;
+            Some(ItemSticker {
+                name: name.trim().to_string(),
+                image: attr(tag, "src").filter(|u| u.starts_with("https://")),
+                kind: kind_of(label, default),
+            })
         })
         .collect();
-    let label_end = ["Sticker: ", "Patch: ", "Charm: ", "Graffiti: "]
-        .iter()
-        .filter_map(|l| html.find(l).map(|i| (i + l.len(), *l)))
-        .min_by_key(|(i, _)| *i);
-    let Some((start, label)) = label_end else { return vec![] };
-    let rest = &html[start..];
-    let end = rest.find("</center>").or_else(|| rest.find('<')).unwrap_or(rest.len());
-    let kind = match label {
-        "Patch: " => "patch",
-        _ => kind,
-    };
-    rest[..end]
+    if !from_images.is_empty() {
+        return from_images;
+    }
+    // Older format without titles: names after the last "<br>".
+    let images: Vec<String> = html
+        .split("<img")
+        .skip(1)
+        .filter_map(|chunk| attr(&chunk[..chunk.find('>').unwrap_or(chunk.len())], "src"))
+        .collect();
+    let text = html.rsplit("<br>").next().unwrap_or("");
+    let text = &text[..text.find('<').unwrap_or(text.len())];
+    let Some((label, names)) = text.split_once(": ") else { return vec![] };
+    names
         .split(", ")
         .map(str::trim)
         .filter(|s| !s.is_empty())
         .enumerate()
-        .map(|(i, name)| ItemSticker { name: name.to_string(), image: images.get(i).cloned(), kind: kind.into() })
+        .map(|(i, name)| ItemSticker {
+            name: name.to_string(),
+            image: images.get(i).cloned().filter(|u| u.starts_with("https://")),
+            kind: kind_of(label.trim(), default),
+        })
         .collect()
 }
 
@@ -655,6 +688,26 @@ mod tests {
         assert_eq!(case.float, None);
         assert_eq!(case.float_source, None);
         assert!(case.stickers.is_empty());
+    }
+
+    // Shape of Steam's sticker block as seen in a real inventory on 2026-12-18 (names contain commas).
+    const REAL_STICKERS: &str = r#"<br><div id="sticker_info" class="sticker_info" style="border: 2px solid rgb(102, 102, 102); border-radius: 6px; width=100; margin:4px; padding:8px;"><center><img width=64 height=48 src="https://cdn.steamstatic.com/apps/730/icons/econ/stickers/sha2024/sig_sh1ro_glitter_champion.png" title="Sticker: sh1ro (Glitter, Champion) | Shanghai 2024"><img width=64 height=48 src="https://cdn.steamstatic.com/apps/730/icons/econ/stickers/sha2024/mouz.png" title="Sticker: MOUZ | Shanghai 2024"><br>Sticker: sh1ro (Glitter, Champion) | Shanghai 2024, MOUZ | Shanghai 2024</center></div>"#;
+
+    #[test]
+    fn parses_real_sticker_block_with_titles() {
+        let s = parse_attachments(REAL_STICKERS);
+        assert_eq!(s.len(), 2);
+        assert_eq!(s[0].name, "sh1ro (Glitter, Champion) | Shanghai 2024");
+        assert_eq!(s[1].name, "MOUZ | Shanghai 2024");
+        assert_eq!(s[1].image.as_deref(), Some("https://cdn.steamstatic.com/apps/730/icons/econ/stickers/sha2024/mouz.png"));
+        assert!(s.iter().all(|x| x.kind == "sticker"));
+    }
+
+    #[test]
+    fn parses_charm_block() {
+        let html = r#"<div id="keychain_info"><center><img src="https://cdn.steamstatic.com/c.png" title="Charm: Lil' Squirt"><br>Charm: Lil' Squirt</center></div>"#;
+        let s = parse_attachments(html);
+        assert_eq!((s[0].name.as_str(), s[0].kind.as_str()), ("Lil' Squirt", "charm"));
     }
 
     #[test]

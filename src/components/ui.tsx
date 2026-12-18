@@ -73,6 +73,7 @@ export function PriceTag({ price, compact = false }: { price: Price; compact?: b
       <span className="price price--compact" title={meta}>
         <span className="price__amount">{formatPrice(price)}</span>
         <span className="price__src">{price.source === "CSFloat" ? "CSF" : "STM"}</span>
+        {price.isSample && <span className="price__sample-tag">sample</span>}
       </span>
     );
   }
@@ -111,12 +112,20 @@ export function FloatBar({ value, min = 0, max = 1 }: { value: number; min?: num
   );
 }
 
+function StickerIcon({ name, image, size }: { name: string; image: string; size: number }) {
+  const [failed, setFailed] = useState(!image);
+  if (failed) {
+    return <span className="sticker-missing" title={name} style={{ width: size, height: size }}>{name.replace(/^(Sticker|Patch|Charm) | /, "").slice(0, 2)}</span>;
+  }
+  return <img src={image} alt={name} title={name} width={size} height={size} loading="lazy" onError={() => setFailed(true)} />;
+}
+
 export function StickerRow({ stickers, size = 28 }: { stickers: AppliedSticker[]; size?: number }) {
   if (!stickers.length) return null;
   return (
     <div className="sticker-row">
       {stickers.map((s) => (
-        <img key={s.slot} src={s.sticker.image} alt={s.sticker.name} title={s.sticker.name} width={size} height={size} loading="lazy" />
+        <StickerIcon key={s.slot} name={s.sticker.name} image={s.sticker.image} size={size} />
       ))}
     </div>
   );

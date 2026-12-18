@@ -11,11 +11,17 @@ Status values:
 
 | Endpoint | Purpose | Auth | Status |
 |---|---|---|---|
-| `https://steamcommunity.com/openid/login` (OpenID 2.0) | Sign in with Steam; returns SteamID64 to a local loopback address | None (user signs in on Steam's own page) | Verified (docs); to test in Phase 4 |
-| `https://steamcommunity.com/inventory/{steamid64}/730/2?l=english&count=…` | Public CS2 inventory: items, tags, stickers, inspect links | None; inventory must be public | To test in Phase 4. Strict rate limits; blocks reported to last up to a week |
-| `https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v2/` | Profile name and avatar | Steam Web API key (personal, never shipped) | To test in Phase 4 |
+| `https://steamcommunity.com/openid/login` (OpenID 2.0) | Sign in with Steam; `checkid_setup` in the default browser with `return_to`/`realm` on `http://127.0.0.1:<random port>`, then `check_authentication` POST | None (user signs in on Steam's own page) | **Verified (live)** 2026-12-18: owner signed in from the installed app; assertion verified with Steam (`is_valid:true`); SteamID64 stored |
+| `https://steamcommunity.com/profiles/{steamid64}/?xml=1` | Persona name, full avatar, privacy state | None | **Verified (live)** 2026-12-18: HTTP 200, name and avatar shown in the app |
+| `https://steamcommunity.com/inventory/{steamid64}/730/2?l=english&count=2000[&start_assetid=…]` | CS2 inventory: `assets`, `descriptions` (tags, sticker HTML, inspect action), `asset_properties` (wear, pattern, certificate), `more_items`/`last_assetid` | None; **Inventory** privacy must be Public (separate from profile privacy) | **Verified (live)** 2026-12-18: private inventory → HTTP 403 body `null`; repeated requests → HTTP 429 body `null`; public → HTTP 200, 12 items mapped |
+| `https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v2/` | Profile name and avatar | Steam Web API key (personal, never shipped) | Implemented, used only if a key is saved; not tested live (no key) |
 | `https://steamcommunity.com/market/priceoverview/?appid=730&currency=1&market_hash_name=…` | Lowest price, median price, 24 h volume | None | **Verified (live)** 2026-12-18: HTTP 200 for "AK-47 \| Redline (Field-Tested)", body `{"success":true,"lowest_price":"$28.31","volume":"84","median_price":"$28.27"}` |
 | `https://steamcommunity.com/market/pricehistory/` | Price history | Requires a logged-in Steam session cookie | Verified (docs): **not used**; the app will not collect session cookies |
+
+Inventory notes (observed live 2026-12-18):
+- `asset_properties` carries per-asset values: property 1 "Pattern Template" (`int_value`, paint seed), property 2 "Wear Rating" (`float_value`), property 6 "Item Certificate" (`string_value`). The inspect action link uses `%propid:6%`, which the app fills with the certificate.
+- Sticker HTML: one `<img src=".." title="Sticker: NAME">` per sticker (images on `cdn.steamstatic.com`), then `<br>Sticker: A, B`. Names can contain commas, so the per-image titles are used.
+- App limits: one load per 5 minutes after a success, 60 s after a failed attempt, 30 minutes after HTTP 429.
 
 Notes:
 - Valve rebuilt the Community Market on 23 Nov 2026. Each Steam endpoint gets a live test before a feature relies on it.
@@ -44,16 +50,20 @@ Notes:
 
 ## Inspect links
 
-Since March 2026 Valve uses one masked inspect-link format. Float and pattern seed can be decoded locally, but some links carry no wear value and Valve's inspect service has had outages. Missing values will show as "not available", never estimated. To implement and test in Phase 4.
+Since March 2026 Valve uses one masked inspect-link format: `steam://run/730//+csgo_econ_action_preview%20<HEX>`. Decoded locally in `src-tauri/src/inspect.rs` (algorithm from node-globaloffensive v3.3.0): byte 0 is an XOR mask for all later bytes; the last 4 bytes are a big-endian checksum `(crc32 & 0xFFFF) ^ (proto_len * crc32)` (standard CRC-32) over the bytes before them; the rest is a `CEconItemPreviewDataBlock` protobuf (paintwear = float32 bit pattern in field 7, paintseed field 8, paintindex field 4, stickers field 12).
 
-## Internal: Tauri commands (Phase 3)
+**Verified (live)** 2026-12-18: the published test certificate decodes to float 0.2048285 / seed 986, and all 9 weapon certificates in a real inventory decode to exactly the float and seed Steam reports in `asset_properties`. The app prefers Steam's `asset_properties` and falls back to the decoded certificate; items with neither show "not available", never an estimate. Old S/A/D links cannot be decoded locally.
+
+## Internal: Tauri commands
 
 The web view talks to Rust only through these commands (`src-tauri/src/commands.rs`). Errors are `{ code, message }`.
 
 | Command | Purpose |
 |---|---|
 | `app_info` | Version, schema version, data folder, catalogue status |
-| `session_get`, `account_sign_in_sample`, `account_sign_out` | Account state (sign-in simulated until Phase 4) |
+| `session_get`, `account_sign_out` | Account state |
+| `auth_steam_start`, `auth_steam_cancel` | Steam OpenID sign-in in the browser (5 min timeout) |
+| `inventory_get`, `inventory_refresh` | Cached inventory; load from Steam within the refresh limits |
 | `discord_set` | Discord prompt state: pending, later, joined, dismissed |
 | `settings_set` | Whitelisted settings (currently `currency`) |
 | `secret_status`, `secret_set`, `secret_clear` | CSFloat / Steam Web API keys in Credential Manager; status returns booleans only |

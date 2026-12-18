@@ -19,6 +19,7 @@ pub struct InspectSticker {
 #[derive(Debug, Default, Clone, PartialEq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct InspectData {
+    pub account_id: Option<u32>,
     pub item_id: Option<u64>,
     pub def_index: Option<u32>,
     pub paint_index: Option<u32>,
@@ -145,6 +146,7 @@ fn parse_block(b: &[u8]) -> Option<InspectData> {
     while !r.done() {
         let key = r.varint()?;
         match (key >> 3, key & 7) {
+            (1, 0) => d.account_id = Some(r.varint()? as u32),
             (2, 0) => d.item_id = Some(r.varint()?),
             (3, 0) => d.def_index = Some(r.varint()? as u32),
             (4, 0) => d.paint_index = Some(r.varint()? as u32),
@@ -185,6 +187,15 @@ mod tests {
     }
 
     #[test]
+    fn decodes_masked_inventory_certificate() {
+        // Synthetic Negev certificate (made-up item ID, float and seed) in the masked format of real CS2 links.
+        let d = decode("steam://run/730//+csgo_econ_action_preview%205A4ADB82D4BB3542467AF058725B6A5E62CBBF9AA9591A9B5832522A4252A539E4").unwrap();
+        assert_eq!(d.paint_seed, Some(321));
+        assert!((d.paint_wear.unwrap() as f64 - 0.23456789553165436).abs() < 1e-7);
+        assert_eq!(d.account_id, None);
+    }
+
+    #[test]
     fn accepts_space_and_bare_token_forms() {
         assert!(decode(&format!("steam://run/730//+csgo_econ_action_preview {CERT}")).is_some());
         assert!(decode(CERT).is_some());
@@ -208,5 +219,28 @@ mod tests {
         if let Some(d) = d {
             assert_eq!(d.paint_wear, None);
         }
+    }
+}
+
+/// Cross-check against real inventory data (not committed): set DOTS_REAL_PAIRS to a JSON file of
+/// [{ "link", "float", "seed" }] taken from the app database, then run `cargo test -- --ignored real_pairs`.
+#[cfg(test)]
+mod real_data {
+    #[test]
+    #[ignore]
+    fn real_pairs() {
+        let path = std::env::var("DOTS_REAL_PAIRS").expect("DOTS_REAL_PAIRS");
+        let pairs: Vec<serde_json::Value> = serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap();
+        let mut checked = 0;
+        for p in &pairs {
+            let d = super::decode(p["link"].as_str().unwrap()).expect("decodes");
+            let steam = p["float"].as_f64().unwrap();
+            let wear = d.paint_wear.expect("has wear") as f64;
+            println!("seed {:?}/{} wear {wear} vs {steam} account_id present: {}", d.paint_seed, p["seed"], d.account_id.is_some());
+            assert!((wear - steam).abs() < 1e-6);
+            assert_eq!(d.paint_seed.map(u64::from), p["seed"].as_u64());
+            checked += 1;
+        }
+        assert!(checked > 0);
     }
 }

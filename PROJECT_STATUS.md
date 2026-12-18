@@ -1,10 +1,27 @@
 # Project status
 
-**Current phase:** 3 – Desktop application foundation (complete)
+**Current phase:** 4 – Steam sign-in and inventory (complete)
 **Last updated:** 2026-12-18
 **Plan:** https://claude.ai/artifact/MdG7kQgTLXNAfpHtesW62t
 
 ## Done
+
+### Phase 4 – Steam sign-in and inventory
+- **Sign in with Steam (OpenID 2.0):** Rust binds a one-shot listener on `127.0.0.1:<random port>`, opens Steam's login page in the default browser (never an embedded view, no password handling), checks the returned assertion (mode, endpoint, `return_to` with a random state, claimed_id = identity, SteamID64 format, signed fields) and confirms it with Steam's `check_authentication` before storing only the SteamID64. 5-minute timeout, Cancel button, "You can close this tab" page.
+- **Profile:** name and avatar from the public profile XML, or from GetPlayerSummaries when a Steam Web API key is saved.
+- **Inventory:** paginated fetch (`count=2000`, `start_assetid`), serde validation, mapping of name, market hash name, type, weapon, exterior, rarity and colour, StatTrak, Souvenir, stickers/charms, name tag, inspect link, image, tradable/marketable, float and seed. Cached in SQLite (last 3 snapshots) with "loaded … ago" in the UI. Limits: 5 min after a successful load, 60 s after a failed attempt, 30 min after HTTP 429. Clear messages for private inventory, empty inventory, rate limiting and network errors. Failed loads are never cached as empty.
+- **Inspect links:** local decoder for the March 2026 masked format (CRC-checked protobuf). Float source shown per item ("From Steam inventory data" / "Decoded from the inspect link" / "Not available").
+- **Screens on real data:** Inventory (refresh button, status, errors), Dashboard counts, Loadout owned-item picker (items matched to the catalogue by name), Item Inspector ("Inspect in game" opens CS2). Prices remain sample and every price, including the compact card prices, is tagged SAMPLE.
+- **Phase 3 test data removed** by migration 0002 (sample account, loadout picks).
+- **Tests:** 41 Rust tests (+1 ignored cross-check that runs against local real data) and 21 frontend tests.
+
+**Verified live on the owner's PC (2026-12-18):**
+- Steam sign-in from the installed app; profile name and avatar.
+- Private inventory → HTTP 403 `null` → "inventory is private" message; repeated requests → HTTP 429 → 30-minute pause.
+- After the owner set Inventory to Public: 12 items loaded (9 weapon skins, 2 graffiti, 1 case). All 9 skins matched the catalogue, all have float and seed from Steam's asset properties, 11 have inspect links, 5 stickers on 2 weapons render with correct names.
+- Decoder: all 9 real certificates decode to exactly the float and seed Steam reports.
+
+**Verified by tests only:** forged/cancelled/mismatched OpenID responses, pagination over several pages, StatTrak/Souvenir/name-tag mapping (the owner's inventory has none), charms, GetPlayerSummaries (no key saved), certificates without a wear value.
 
 ### Phase 3 – Foundation
 - **SQLite** (rusqlite, bundled) at `%APPDATA%\com.dots.cs2inventory\dots.db`, WAL mode, foreign keys on. Versioned migrations in `src-tauri/migrations` with a `schema_migrations` table; each migration runs in a transaction.
@@ -24,9 +41,9 @@
 
 ## Not done yet
 
-- Real Steam sign-in (OpenID), profile and inventory (Phase 4). Sign-in is still simulated and marked "Simulated sign-in".
-- Real Steam Market and CSFloat prices (Phase 6). Inventory, listings, floats and prices are sample data; screens keep their SAMPLE DATA badge.
-- The `prices`, `inventory_snapshots` and `inventory_items` tables and their repository functions exist and are tested but are not used by screens yet.
+- Real Steam Market and CSFloat prices (Phase 6). Prices, price history and Market Explorer listings are sample data and labelled SAMPLE.
+- The `prices` table exists and is tested but is not used yet.
+- Acquisition dates and trade-hold end dates are not in the public inventory API, so they are not shown.
 - Only one loadout and one wishlist in the UI; the schema supports several.
 - App commands are not yet restricted per window with an app permission manifest (all registered commands are callable from the main window).
 
@@ -48,5 +65,5 @@
 
 ## Next actions
 
-1. Owner checks the installed app (Start menu: DotsCS2Inventory).
-2. Phase 4 – Steam sign-in (OpenID via loopback), profile, public inventory with caching, private-inventory message, inspect-link decoding.
+1. Owner reviews the real inventory in the app.
+2. Phase 5 – Inventory and Loadout Studio: comparison, duplicates, budgets on the real inventory.
