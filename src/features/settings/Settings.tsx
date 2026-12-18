@@ -4,6 +4,7 @@ import { useSession } from "../../app/session";
 import type { CatalogStatus, Currency, SecretStatus } from "../../services/types";
 import { catalogService, feeService, priceService, secretsService } from "../../services";
 import { DEFAULT_FEES, type Fees } from "../../services/fees";
+import { DEFAULT_ALERT_SETTINGS, alertSettingsService, testNotification, type AlertSettings } from "../../services/alerts";
 import { openExternal } from "../../services/external";
 import { formatDate } from "../../services/format";
 import { CSFLOAT_URL, DISCORD_INVITE_URL } from "../../config/links";
@@ -61,6 +62,8 @@ export function Settings() {
           ))}
         </div>
       </section>
+
+      <AlertsBlock />
 
       <FeesBlock />
 
@@ -271,6 +274,45 @@ function FeesBlock() {
         {field("csfloatPct", "CSFloat seller fee %")}
       </div>
       {saved && <small className="muted">{saved}</small>}
+    </section>
+  );
+}
+
+function AlertsBlock() {
+  const [s, setS] = useState<AlertSettings>(DEFAULT_ALERT_SETTINGS);
+  const [msg, setMsg] = useState<string | null>(null);
+  useEffect(() => {
+    alertSettingsService.get().then(setS).catch(() => {});
+  }, []);
+  const save = async (p: Partial<AlertSettings>) => {
+    setS({ ...s, ...p });
+    try {
+      await alertSettingsService.set(p);
+      setMsg("Saved");
+    } catch (e) {
+      setMsg(e instanceof Error ? e.message : String(e));
+    }
+  };
+  return (
+    <section className="panel settings-block">
+      <div className="settings-block__head">
+        <Icon name="bell" />
+        <h2>Wishlist alerts</h2>
+      </div>
+      <p className="muted">
+        Wishlist items with "Alert on" are checked on a schedule while the app is open or in the tray, and a Windows notification appears when a price
+        reaches your target. Each check asks Steam about one item every few seconds.
+      </p>
+      <label className="toggle"><input type="checkbox" checked={s.enabled} onChange={(e) => save({ enabled: e.target.checked })} />Check wishlist prices automatically</label>
+      <label className="fee-field">
+        <span className="label">Check every</span>
+        <select value={s.intervalMin} onChange={(e) => save({ intervalMin: Number(e.target.value) })}>
+          {[15, 30, 60, 120, 360, 720].map((m) => <option key={m} value={m}>{m < 60 ? `${m} minutes` : `${m / 60} hour${m === 60 ? "" : "s"}`}</option>)}
+        </select>
+      </label>
+      <label className="toggle"><input type="checkbox" checked={s.closeToTray} onChange={(e) => save({ closeToTray: e.target.checked })} />Closing the window keeps the app in the tray (quit from the tray icon)</label>
+      <button className="btn btn--ghost" onClick={() => testNotification().then((ok) => setMsg(ok ? "Test notification sent." : "Windows did not allow notifications for the app."))}>Send a test notification</button>
+      {msg && <small className="muted">{msg}</small>}
     </section>
   );
 }

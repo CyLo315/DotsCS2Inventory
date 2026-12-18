@@ -329,6 +329,7 @@ type RustWish = {
   paintSeed: number | null;
   alert: boolean;
   addedAt: string;
+  lastAlertAt?: string | null;
 };
 const WISHLIST_KEY = "dots.wishlist.v1";
 
@@ -343,6 +344,10 @@ function fromRustWish(w: RustWish, book: Map<string, ItemPrices>): WishlistEntry
     currentPrice: p ? bestPrice(p) : null,
     alert: w.alert,
     addedAt: w.addedAt,
+    floatMin: w.floatMin,
+    floatMax: w.floatMax,
+    paintSeed: w.paintSeed,
+    lastAlertAt: w.lastAlertAt ?? null,
   };
 }
 
@@ -389,6 +394,14 @@ export const wishlistService = {
       return;
     }
     await call("wishlist_remove", { id: Number(id) });
+  },
+  /** Float range and paint seed a wanted item must have (null clears). */
+  async setRequirements(id: string, floatMin: number | null, floatMax: number | null, paintSeed: number | null) {
+    if (!isTauri()) {
+      writeJson(WISHLIST_KEY, readLocalWishlist().map((e) => (e.id === id ? { ...e, floatMin, floatMax, paintSeed } : e)));
+      return;
+    }
+    await call("wishlist_set_requirements", { id: Number(id), floatMin, floatMax, paintSeed });
   },
 };
 

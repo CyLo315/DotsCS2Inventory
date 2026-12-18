@@ -112,6 +112,11 @@ export function FloatBar({ value, min = 0, max = 1 }: { value: number; min?: num
         <span className="float-bar__cap" style={{ left: `${max * 100}%`, right: 0 }} />
         <span className="float-bar__marker" style={{ left: `${value * 100}%` }} />
       </div>
+      <div className="float-bar__labels">
+        {[["FN", 0.07], ["MW", 0.08], ["FT", 0.23], ["WW", 0.07], ["BS", 0.55]].map(([l, w]) => (
+          <span key={l as string} style={{ width: `${(w as number) * 100}%` }} title={l === "FN" ? "Factory New 0–0.07" : l === "MW" ? "Minimal Wear 0.07–0.15" : l === "FT" ? "Field-Tested 0.15–0.38" : l === "WW" ? "Well-Worn 0.38–0.45" : "Battle-Scarred 0.45–1"}>{l}</span>
+        ))}
+      </div>
       <div className="float-bar__value">{value.toFixed(8)}</div>
     </div>
   );

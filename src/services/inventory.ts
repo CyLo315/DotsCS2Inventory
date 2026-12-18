@@ -50,7 +50,7 @@ export function toInventoryItem(s: SteamItem): InventoryItem {
   const wear = (WEARS as string[]).includes(s.exterior ?? "") ? (s.exterior as Wear) : null;
   const stickers: AppliedSticker[] = s.stickers.map((st, slot) => ({
     slot,
-    wear: 0,
+    wear: st.wear ?? 0,
     sticker: {
       id: `steam-${st.kind}-${st.name}`,
       name: `${st.kind === "charm" ? "Charm" : st.kind === "patch" ? "Patch" : "Sticker"} | ${st.name}`,
@@ -70,6 +70,7 @@ export function toInventoryItem(s: SteamItem): InventoryItem {
     float: s.float,
     floatSource: s.floatSource,
     paintSeed: s.paintSeed,
+    paintIndex: s.paintIndex,
     stattrak: s.stattrak,
     souvenir: s.souvenir,
     stattrakKills: s.kills,

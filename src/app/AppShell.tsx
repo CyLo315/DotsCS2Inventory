@@ -1,4 +1,6 @@
+import { useEffect } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { startAlertScheduler } from "../services/alerts";
 import { Icon, type IconName } from "../components/Icon";
 import { Avatar } from "../components/ui";
 import { useSession } from "./session";
@@ -14,11 +16,14 @@ const NAV: { to: string; label: string; icon: IconName }[] = [
   { to: "/workshop", label: "Skin Workshop", icon: "workshop" },
   { to: "/inspect", label: "Item Inspector", icon: "inspect" },
   { to: "/wishlist", label: "Wishlist", icon: "wishlist" },
+  { to: "/valuation", label: "Valuation", icon: "trend" },
 ];
 
 export function AppShell() {
   const { profile, discordJoined } = useSession();
   const navigate = useNavigate();
+  // Wishlist price checks run while the app is open or hidden in the tray.
+  useEffect(() => startAlertScheduler(), []);
   return (
     <div className="shell">
       <aside className="sidebar">

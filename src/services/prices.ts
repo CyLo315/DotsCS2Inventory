@@ -204,6 +204,11 @@ export const priceService = {
   sampleHistory(key: string, current: number): PricePoint[] {
     return samplePriceHistory(key, current);
   },
+  /** The app's own stored snapshots for one item, oldest first. */
+  async history(name: string): Promise<PriceEntry[]> {
+    if (!isTauri()) return [];
+    return call<PriceEntry[]>("price_history", { name });
+  },
   /** Reset the "no CSFloat key" memo after the key changes in Settings. */
   resetKeyState() {
     csfloatKeyMissing = null;

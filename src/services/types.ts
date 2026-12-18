@@ -92,6 +92,8 @@ export type InventoryItem = {
   stickers: AppliedSticker[];
   nameTag: string | null;
   inspectLink: string | null;
+  /** Paint index from the inspect certificate, when decoded. */
+  paintIndex?: number | null;
   /** Collection name from Steam, e.g. "The Phoenix Collection". */
   collection: string | null;
   /** Agent side from Steam ("Terrorist" / "Counter-Terrorist"). */
@@ -123,7 +125,7 @@ export type SteamItem = {
   image: string | null;
   tradable: boolean;
   marketable: boolean;
-  stickers: { name: string; image: string | null; kind: string }[];
+  stickers: { name: string; image: string | null; kind: string; wear?: number | null }[];
   inspectLink: string | null;
   float: number | null;
   paintSeed: number | null;
@@ -206,6 +208,11 @@ export type WishlistEntry = {
   skin: CatalogSkin;
   /** Null for stickers, which have no exterior. */
   wear: Wear | null;
+  /** Optional requirements, checked against CSFloat listings when a key is saved. */
+  floatMin?: number | null;
+  floatMax?: number | null;
+  paintSeed?: number | null;
+  lastAlertAt?: string | null;
   targetPrice: number;
   currentPrice: Price | null;
   alert: boolean;

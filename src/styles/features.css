@@ -442,3 +442,30 @@
 .craft-tools { display: flex; gap: 6px; flex-wrap: wrap; }
 .craft-compare { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 .craft-compare__col { display: flex; flex-direction: column; gap: 8px; }
+
+/* ---------- Phase 8 ---------- */
+.wish-summary { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 14px; }
+.wish-summary > div { display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); }
+.wish-summary strong { font-size: 20px; }
+.wish { grid-template-columns: 140px minmax(160px, 1fr) minmax(220px, 1.2fr) 130px 150px auto auto auto; }
+.wish__gap { display: flex; flex-direction: column; }
+.wish-details { display: grid; grid-template-columns: minmax(260px, 1fr) 2fr; gap: 16px; padding: 12px 16px; margin: -4px 0 6px; border-radius: 0 0 14px 14px; border: 1px solid var(--border); border-top: 0; background: var(--bg-elev); }
+.wish-details__req, .wish-details__hist { display: flex; flex-direction: column; gap: 8px; }
+.wish-details__req > input { width: 140px; }
+.toggle { display: flex; align-items: center; gap: 8px; } .toggle input { accent-color: var(--accent); width: 16px; height: 16px; }
+.val-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+.val-card { display: flex; flex-direction: column; gap: 4px; padding: 16px; border-radius: 14px; border: 1px solid var(--border); background: var(--surface); }
+.val-card strong { font-size: 24px; }
+.val-card .label { display: flex; gap: 8px; align-items: center; }
+.val-grid { display: grid; grid-template-columns: 1fr 1.4fr 1fr; gap: 16px; margin-bottom: 16px; }
+.val-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.val-table th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; padding: 6px 8px; }
+.val-table td { padding: 7px 8px; border-top: 1px solid var(--border); vertical-align: top; }
+.val-table__total td { font-weight: 650; }
+.val-table__row { cursor: pointer; }
+.val-table__row:hover td { background: var(--surface-2); }
+.val-table .price--compact { align-items: flex-start; }
+@media (max-width: 1280px) { .val-grid { grid-template-columns: 1fr; } .val-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.float-bar__labels { display: flex; font-size: 9.5px; color: var(--muted); font-weight: 700; letter-spacing: 0.04em; }
+.float-bar__labels span { text-align: center; overflow: hidden; }
+.inspector__note { color: var(--muted); font-size: 12px; }

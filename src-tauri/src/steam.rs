@@ -730,6 +730,44 @@ mod tests {
         assert_eq!((s[0].name.as_str(), s[0].kind.as_str()), ("Lil' Squirt", "charm"));
     }
 
+    /// Synthetic inventory of `n` items in Steam's response shape (for size/performance tests).
+    fn synthetic_page(n: usize) -> String {
+        let assets: Vec<String> = (0..n).map(|i| format!(r#"{{"assetid":"{}","classid":"c{}","instanceid":"0","amount":"1"}}"#, 40000000000u64 + i as u64, i)).collect();
+        let descs: Vec<String> = (0..n)
+            .map(|i| {
+                format!(
+                    r#"{{"classid":"c{i}","instanceid":"0","icon_url":"icon{i}","name":"AK-47 | Test {i}","market_hash_name":"AK-47 | Test {i} (Field-Tested)","type":"Classified Rifle","tradable":1,"marketable":1,
+                    "descriptions":[{{"type":"html","value":"<div id=\"sticker_info\"><center><img src=\"https://cdn.steamstatic.com/s{i}.png\" title=\"Sticker: Test {i}\"><br>Sticker: Test {i}</center></div>"}}],
+                    "tags":[{{"category":"Type","localized_tag_name":"Rifle"}},{{"category":"Exterior","localized_tag_name":"Field-Tested"}},{{"category":"Rarity","localized_tag_name":"Classified","color":"d32ce6"}}]}}"#
+                )
+            })
+            .collect();
+        format!(r#"{{"assets":[{}],"descriptions":[{}],"total_inventory_count":{n},"success":1}}"#, assets.join(","), descs.join(","))
+    }
+
+    #[test]
+    fn handles_a_1000_item_inventory_quickly() {
+        let json = synthetic_page(1000);
+        let start = std::time::Instant::now();
+        let page = match interpret_page(200, &json).unwrap() {
+            PageResult::Page(p) => p,
+            _ => panic!(),
+        };
+        let items = map_page(&page, OWNER);
+        let mapped = start.elapsed();
+        let mut conn = open_in_memory().unwrap();
+        store(&mut conn, OWNER, &items, 1000).unwrap();
+        let back = latest(&conn, OWNER).unwrap().unwrap();
+        let total = start.elapsed();
+        assert_eq!(items.len(), 1000);
+        assert_eq!(back.items.len(), 1000);
+        assert_eq!(back.items[999].stickers[0].name, "Test 999");
+        // Generous limits for unoptimised test builds; release builds are much faster.
+        assert!(mapped.as_millis() < 1500, "mapping took {mapped:?}");
+        assert!(total.as_millis() < 4000, "map + store + read took {total:?}");
+        println!("1000 items: map {mapped:?}, map+store+read {total:?}");
+    }
+
     #[test]
     fn interprets_statuses() {
         assert!(matches!(interpret_page(403, "").unwrap(), PageResult::Private));

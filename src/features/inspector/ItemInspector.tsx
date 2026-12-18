@@ -59,6 +59,7 @@ export function ItemInspector() {
 
       <div className="inspector" style={{ ["--rarity" as string]: item.skin.rarity.color }}>
         <section className="inspector__stage">
+          <small className="inspector__note">Official 2D artwork. In-game look depends on float, pattern seed and lighting; use Inspect in CS2 for the 3D view.</small>
           <ItemArt src={item.skin.image} alt={item.skin.name} rarity={item.skin.rarity} size="xl" />
           <div className="inspector__title">
             <RarityTag rarity={item.skin.rarity} />
@@ -89,10 +90,12 @@ export function ItemInspector() {
             <div className="fact"><span className="label">Paint seed</span><strong className="mono">{item.paintSeed ?? "—"}</strong></div>
             <div className="fact"><span className="label">Float cap</span><strong className="mono">{isSkin ? `${item.skin.minFloat.toFixed(2)}–${item.skin.maxFloat.toFixed(2)}` : "—"}</strong></div>
             <div className="fact"><span className="label">StatTrak™</span><strong>{item.stattrakKills !== null ? `${item.stattrakKills.toLocaleString()} kills` : item.stattrak ? "Yes" : "No"}</strong></div>
+            <div className="fact"><span className="label">Paint index</span><strong className="mono">{item.paintIndex ?? item.skin.paintIndex ?? "—"}</strong></div>
+            <div className="fact"><span className="label">Collection</span><strong>{item.collection ?? "—"}</strong></div>
             <div className="fact"><span className="label">Asset ID</span><strong className="mono">{item.assetId}</strong></div>
           </div>
           <button className="btn" disabled={!item.inspectLink} onClick={() => item.inspectLink && openExternal(item.inspectLink)} title={item.inspectLink ? "Opens CS2 and inspects this item" : "This item has no inspect link"}>
-            <Icon name="external" />Inspect in game
+            <Icon name="external" />Inspect in CS2
           </button>
         </section>
 
@@ -152,7 +155,7 @@ export function ItemInspector() {
                 <li key={s.slot}>
                   {s.sticker.image && <img src={s.sticker.image} alt="" width={44} height={44} />}
                   <span>{s.sticker.name.replace(/^(Sticker|Patch|Charm) \| /, "")}</span>
-                  {s.wear > 0 && <small>{Math.round(s.wear * 100)}% scraped</small>}
+                  <small>{s.wear > 0 ? `${Math.round(s.wear * 100)}% scraped` : "No scrape recorded"}</small>
                 </li>
               ))}
             </ul>

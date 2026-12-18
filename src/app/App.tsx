@@ -10,6 +10,7 @@ import { SkinWorkshop } from "../features/workshop/SkinWorkshop";
 import { ItemInspector } from "../features/inspector/ItemInspector";
 import { Wishlist } from "../features/wishlist/Wishlist";
 import { MatchFinder } from "../features/match/MatchFinder";
+import { Valuation } from "../features/valuation/Valuation";
 import { Settings } from "../features/settings/Settings";
 
 /** The main app stays locked until Steam sign-in and the Discord step are done. */
@@ -42,6 +43,7 @@ export function App() {
             <Route path="/inspect/:assetId" element={<ItemInspector />} />
             <Route path="/wishlist" element={<Wishlist />} />
             <Route path="/match" element={<MatchFinder />} />
+            <Route path="/valuation" element={<Valuation />} />
             <Route path="/settings" element={<Settings />} />
           </Route>
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
