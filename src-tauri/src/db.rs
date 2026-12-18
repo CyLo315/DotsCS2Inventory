@@ -4,7 +4,10 @@ use rusqlite::{params, Connection};
 use std::path::Path;
 
 /// Ordered migrations. Never edit an applied one; add a new file instead.
-const MIGRATIONS: &[(i64, &str)] = &[(1, include_str!("../migrations/0001_init.sql"))];
+const MIGRATIONS: &[(i64, &str)] = &[
+    (1, include_str!("../migrations/0001_init.sql")),
+    (2, include_str!("../migrations/0002_steam.sql")),
+];
 
 pub fn now() -> String {
     chrono::Utc::now().to_rfc3339_opts(chrono::SecondsFormat::Secs, true)

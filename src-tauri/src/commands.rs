@@ -4,6 +4,7 @@ use crate::error::{AppError, AppResult};
 use crate::secrets::{self, SecretName};
 use crate::settings;
 use crate::store::{self, Account, Loadout, Pick, SlotPick, StickerCraft, WishlistItem};
+use crate::{steam, steam_auth};
 use crate::AppState;
 use serde::Serialize;
 use tauri::State;
@@ -51,10 +52,80 @@ pub fn session_get(state: State<'_, AppState>) -> Cmd<Session> {
     with_db(&state, |c| Ok(Session { account: store::current_account(c)?, discord: store::discord_status(c)?, currency: settings::currency(c)? }))
 }
 
-/// Phase 3 keeps sign-in simulated; Phase 4 replaces this with Steam OpenID.
+/// Steam OpenID sign-in in the default browser. Resolves when Steam redirects back and the
+/// assertion is verified, or fails on timeout (5 minutes) or `auth_steam_cancel`.
 #[tauri::command]
-pub fn account_sign_in_sample(state: State<'_, AppState>) -> Cmd<Account> {
-    with_db(&state, |c| store::sign_in(c, "7656119SAMPLE0000", "Dots (sample)", None, true))
+pub async fn auth_steam_start(app: tauri::AppHandle, state: State<'_, AppState>) -> Cmd<Account> {
+    use tauri_plugin_opener::OpenerExt;
+    let Ok(_busy) = state.auth_lock.try_lock() else {
+        return Err(AppError::new("auth_busy", "A Steam sign-in is already waiting in your browser"));
+    };
+    let prepared = steam_auth::prepare().await?;
+    app.opener().open_url(&prepared.url, None::<&str>).map_err(|e| AppError::new("browser", format!("Could not open your browser: {e}")))?;
+    let steamid64 = tokio::select! {
+        r = tokio::time::timeout(steam_auth::TIMEOUT, steam_auth::complete(&state.http, prepared)) => match r {
+            Ok(res) => res?,
+            Err(_) => return Err(AppError::new("auth_timeout", "Sign-in timed out. Please try again.")),
+        },
+        _ = state.auth_cancel.notified() => return Err(AppError::new("auth_cancelled", "Sign-in was cancelled")),
+    };
+    let key = state.secrets.get(SecretName::SteamWebApiKey).ok().flatten();
+    let profile = steam::fetch_profile(&state.http, &steamid64, key.as_deref()).await.ok();
+    with_db(&state, |c| {
+        let persona = profile.as_ref().map(|p| p.persona.as_str()).unwrap_or(&steamid64);
+        store::sign_in(c, &steamid64, persona, profile.as_ref().and_then(|p| p.avatar_url.as_deref()), false)
+    })
+}
+
+#[tauri::command]
+pub fn auth_steam_cancel(state: State<'_, AppState>) -> Cmd<()> {
+    state.auth_cancel.notify_waiters();
+    Ok(())
+}
+
+// ---------- Inventory ----------
+
+fn signed_in(c: &rusqlite::Connection) -> AppResult<String> {
+    store::current_account(c)?.map(|a| a.steamid64).ok_or_else(|| AppError::new("not_signed_in", "Sign in with Steam first"))
+}
+
+/// The cached inventory for the signed-in account, or null if it was never loaded.
+#[tauri::command]
+pub fn inventory_get(state: State<'_, AppState>) -> Cmd<Option<steam::CachedInventory>> {
+    with_db(&state, |c| {
+        let id = signed_in(c)?;
+        let Some(mut inv) = steam::latest(c, &id)? else { return Ok(None) };
+        steam::attach_catalog(c, &mut inv.items)?;
+        Ok(Some(inv))
+    })
+}
+
+/// Loads the inventory from Steam (at most once every 5 minutes; 30 minutes after a 429).
+#[tauri::command]
+pub async fn inventory_refresh(state: State<'_, AppState>) -> Cmd<steam::CachedInventory> {
+    let (id, wait) = with_db(&state, |c| {
+        let id = signed_in(c)?;
+        let wait = steam::wait_seconds(c, &id)?;
+        Ok((id, wait))
+    })?;
+    if wait > 0 {
+        let mins = (wait + 59) / 60;
+        return Err(AppError::new("too_soon", format!("Steam limits inventory loads. You can refresh again in {mins} min.")));
+    }
+    let fetched = steam::fetch_inventory(&state.http, &id).await;
+    with_db(&state, |c| {
+        let (mut items, total) = match fetched {
+            Ok(v) => v,
+            Err(e) => {
+                if e.code == "rate_limited" {
+                    steam::start_backoff(c)?;
+                }
+                return Err(e);
+            }
+        };
+        steam::attach_catalog(c, &mut items)?;
+        steam::store(c, &id, &items, total)
+    })
 }
 
 #[tauri::command]

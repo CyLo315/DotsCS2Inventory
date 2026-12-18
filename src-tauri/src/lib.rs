@@ -3,8 +3,11 @@ mod commands;
 mod db;
 mod error;
 mod http;
+mod inspect;
 mod secrets;
 mod settings;
+mod steam;
+mod steam_auth;
 mod store;
 
 use error::{AppError, AppResult};
@@ -19,6 +22,9 @@ pub struct AppState {
     pub data_dir: PathBuf,
     /// Serialises catalogue syncs so two never run at once.
     sync_lock: tokio::sync::Mutex<()>,
+    /// One Steam sign-in at a time; `auth_cancel` aborts a waiting one.
+    pub auth_lock: tokio::sync::Mutex<()>,
+    pub auth_cancel: tokio::sync::Notify,
 }
 
 /// Downloads the catalogue when stale (or when forced) and stores it. Network work happens without the DB lock.
@@ -50,6 +56,8 @@ pub fn run() {
                 http: http::Http::new()?,
                 data_dir,
                 sync_lock: tokio::sync::Mutex::new(()),
+                auth_lock: tokio::sync::Mutex::new(()),
+                auth_cancel: tokio::sync::Notify::new(),
             });
             // Weekly catalogue refresh in the background; failures keep the previous copy.
             let handle = app.handle().clone();
@@ -64,7 +72,10 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::app_info,
             commands::session_get,
-            commands::account_sign_in_sample,
+            commands::auth_steam_start,
+            commands::auth_steam_cancel,
+            commands::inventory_get,
+            commands::inventory_refresh,
             commands::account_sign_out,
             commands::discord_set,
             commands::settings_set,

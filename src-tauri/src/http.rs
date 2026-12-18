@@ -92,6 +92,34 @@ impl Http {
         }
         Ok(serde_json::from_slice(&bytes)?)
     }
+
+    /// GET returning status and body text without failing on non-2xx (callers map statuses themselves).
+    pub async fn get_raw(&self, provider: Provider, url: &str, auth: Option<&str>) -> AppResult<(u16, String)> {
+        self.limiter.acquire(provider).await;
+        let mut req = self.client.get(url);
+        if let Some(key) = auth {
+            req = req.header(reqwest::header::AUTHORIZATION, key);
+        }
+        let resp = req.send().await?;
+        let status = resp.status().as_u16();
+        if resp.content_length().is_some_and(|n| n as usize > MAX_BODY_BYTES) {
+            return Err(AppError::validation("Response is too large"));
+        }
+        let bytes = resp.bytes().await?;
+        if bytes.len() > MAX_BODY_BYTES {
+            return Err(AppError::validation("Response is too large"));
+        }
+        Ok((status, String::from_utf8_lossy(&bytes).into_owned()))
+    }
+
+    /// POST a form and return status and body text.
+    pub async fn post_form(&self, provider: Provider, url: &str, form: &[(String, String)]) -> AppResult<(u16, String)> {
+        self.limiter.acquire(provider).await;
+        let resp = self.client.post(url).form(form).send().await?;
+        let status = resp.status().as_u16();
+        let text = resp.text().await?;
+        Ok((status, text))
+    }
 }
 
 #[cfg(test)]

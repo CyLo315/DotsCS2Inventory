@@ -3,7 +3,7 @@ use crate::db::now;
 use crate::error::{AppError, AppResult};
 use crate::http::{Http, Provider};
 use crate::settings;
-use rusqlite::{params, Connection};
+use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -249,13 +249,13 @@ pub fn store(conn: &mut Connection, kind: &str, rows: &[CatalogRow]) -> AppResul
 
 // ---------- Queries for the UI (shapes match src/services/types.ts) ----------
 
-#[derive(Debug, Serialize, Clone, PartialEq)]
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
 pub struct Rarity {
     pub name: String,
     pub color: String,
 }
 
-#[derive(Debug, Serialize, Clone, PartialEq)]
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
 #[serde(rename_all = "camelCase")]
 pub struct CatalogSkin {
     pub id: String,
@@ -331,6 +331,35 @@ pub fn list_skins(conn: &Connection, query: &Option<String>, weapon_ids: &Option
         })
     })?;
     Ok(rows.collect::<Result<_, _>>()?)
+}
+
+const SKIN_COLUMNS: &str = "id, name, weapon_id, weapon_name, category, pattern, rarity_name, rarity_color, min_float, max_float, stattrak, team, image";
+
+fn skin_from_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<CatalogSkin> {
+    Ok(CatalogSkin {
+        id: r.get(0)?,
+        name: r.get(1)?,
+        weapon_id: r.get::<_, Option<String>>(2)?.unwrap_or_default(),
+        weapon_name: r.get::<_, Option<String>>(3)?.unwrap_or_default(),
+        category: r.get::<_, Option<String>>(4)?.unwrap_or_default(),
+        pattern: r.get::<_, Option<String>>(5)?.unwrap_or_default(),
+        rarity: Rarity {
+            name: r.get::<_, Option<String>>(6)?.unwrap_or_default(),
+            color: r.get::<_, Option<String>>(7)?.unwrap_or_else(|| DEFAULT_COLOR.into()),
+        },
+        min_float: r.get::<_, Option<f64>>(8)?.unwrap_or(0.0),
+        max_float: r.get::<_, Option<f64>>(9)?.unwrap_or(1.0),
+        stattrak: r.get(10)?,
+        team: r.get::<_, Option<String>>(11)?.unwrap_or_else(|| "both".into()),
+        image: r.get::<_, Option<String>>(12)?.unwrap_or_default(),
+    })
+}
+
+/// Exact-name lookup used to attach catalogue data to inventory items.
+pub fn find_skin_by_name(conn: &Connection, name: &str) -> AppResult<Option<CatalogSkin>> {
+    Ok(conn
+        .query_row(&format!("SELECT {SKIN_COLUMNS} FROM item_catalog WHERE kind = 'skin' AND name = ?1 LIMIT 1"), [name], skin_from_row)
+        .optional()?)
 }
 
 pub fn list_stickers(conn: &Connection, query: &Option<String>, limit: u32) -> AppResult<Vec<CatalogSticker>> {
