@@ -1,0 +1,60 @@
+//! Key/value settings. The UI may only write keys listed in `validate`.
+use crate::db::now;
+use crate::error::{AppError, AppResult};
+use rusqlite::{params, Connection, OptionalExtension};
+
+pub fn get(conn: &Connection, key: &str) -> AppResult<Option<String>> {
+    Ok(conn.query_row("SELECT value FROM settings WHERE key = ?1", [key], |r| r.get(0)).optional()?)
+}
+
+/// Internal write without validation (used for bookkeeping such as sync timestamps).
+pub fn set_raw(conn: &Connection, key: &str, value: &str) -> AppResult<()> {
+    conn.execute(
+        "INSERT INTO settings (key, value, updated_at) VALUES (?1, ?2, ?3)
+         ON CONFLICT (key) DO UPDATE SET value = excluded.value, updated_at = excluded.updated_at",
+        params![key, value, now()],
+    )?;
+    Ok(())
+}
+
+fn validate(key: &str, value: &str) -> AppResult<()> {
+    match key {
+        "currency" if ["USD", "EUR", "GBP", "CAD", "AUD"].contains(&value) => Ok(()),
+        "currency" => Err(AppError::invalid(format!("Unsupported currency '{value}'"))),
+        _ => Err(AppError::invalid(format!("Setting '{key}' cannot be changed from the app"))),
+    }
+}
+
+/// Write from the UI: only whitelisted keys and values.
+pub fn set(conn: &Connection, key: &str, value: &str) -> AppResult<()> {
+    validate(key, value)?;
+    set_raw(conn, key, value)
+}
+
+pub fn currency(conn: &Connection) -> AppResult<String> {
+    Ok(get(conn, "currency")?.unwrap_or_else(|| "USD".into()))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::db::open_in_memory;
+
+    #[test]
+    fn defaults_and_updates() {
+        let conn = open_in_memory().unwrap();
+        assert_eq!(currency(&conn).unwrap(), "USD");
+        set(&conn, "currency", "EUR").unwrap();
+        assert_eq!(currency(&conn).unwrap(), "EUR");
+        set(&conn, "currency", "GBP").unwrap();
+        assert_eq!(get(&conn, "currency").unwrap().as_deref(), Some("GBP"));
+    }
+
+    #[test]
+    fn rejects_unknown_keys_and_values() {
+        let conn = open_in_memory().unwrap();
+        assert_eq!(set(&conn, "currency", "BTC").unwrap_err().code, "invalid_input");
+        assert_eq!(set(&conn, "catalog_synced_at", "x").unwrap_err().code, "invalid_input");
+        assert_eq!(get(&conn, "catalog_synced_at").unwrap(), None);
+    }
+}
