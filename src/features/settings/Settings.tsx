@@ -178,9 +178,16 @@ function CatalogBlock() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // The first download runs in the background at startup; refresh until it lands.
+  const downloading = !!status && status.skins === 0 && !status.syncedAt;
   useEffect(() => {
-    catalogService.status().then(setStatus).catch((e) => setError(String(e.message ?? e)));
-  }, []);
+    const load = () => catalogService.status().then(setStatus).catch((e) => setError(String(e.message ?? e)));
+    load();
+    const t = setInterval(() => {
+      if (downloading) load();
+    }, 3000);
+    return () => clearInterval(t);
+  }, [downloading]);
 
   if (!status && !error) return null;
 
@@ -201,7 +208,7 @@ function CatalogBlock() {
       <div className="settings-block__head">
         <Icon name="refresh" />
         <h2>Item catalogue</h2>
-        {status && (status.stale ? <Tag tone="warn">Update due</Tag> : <Tag tone="ok">Up to date</Tag>)}
+        {status && (downloading ? <Tag>Downloading…</Tag> : status.stale ? <Tag tone="warn">Update due</Tag> : <Tag tone="ok">Up to date</Tag>)}
       </div>
       <p className="muted">Skin and sticker names, rarities, float ranges and images from the CSGO-API dataset. Refreshed weekly.</p>
       {status && (
