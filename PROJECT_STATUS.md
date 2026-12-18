@@ -1,10 +1,21 @@
 # Project status
 
-**Current phase:** 5 – Inventory management and Loadout Studio (complete)
+**Current phase:** 6 – Steam Community Market and CSFloat prices (Steam verified live; CSFloat waiting for the owner's API key)
 **Last updated:** 2026-12-18
 **Plan:** https://claude.ai/artifact/MdG7kQgTLXNAfpHtesW62t
 
 ## Done
+
+### Phase 6 – Real market prices
+- **Steam Community Market:** price overview per item in the Settings currency (lowest listing, median sale, 24 h volume), no login and no cookies. Requests are queued 3 s apart, prices are reused for 6 hours, and a 429 pauses Steam requests for 30 minutes. Steam price history needs a logged-in session and is not used; the UI says so. The old market search endpoint no longer works after the 23 Nov 2026 rebuild and is not used.
+- **CSFloat:** buy-now listing search (def/paint index, float range, paint seed, category, price range, sort, paging), lowest listing per item, recent sales per item. The key is read from Windows Credential Manager inside Rust; without a key the app shows a prompt to add it in Settings and never falls back to invented data. 401/403/429 are handled (10-minute pause after 429).
+- **Real prices everywhere** in the desktop app: Inventory (automatic update of missing or older-than-6-hours prices once per session, plus "Update prices"), item detail and Item Inspector (Steam lowest, Steam median + volume, CSFloat lowest, update button), Dashboard value and price-source counts, Loadout Studio (owned items and market ideas, ideas priced in Field-Tested where possible), Wishlist ("Update prices"), Skin Workshop sticker costs, Market Explorer. Each price shows source, type, currency, retrieval time and live/cached. Items Steam does not allow on the market (opened graffiti) show "Not marketable".
+- **Market Explorer:** pick any catalogue skin; Steam vs CSFloat table per exterior (normal or StatTrak™) with difference and fee-adjusted estimates and add-to-wishlist; CSFloat listings with filters and "Load more"; "View" opens the listing on csfloat.com.
+- **Fee estimates:** "you'd receive" for Steam (5% + 10%, Steam's per-fee rounding) and CSFloat (2%); all three configurable in Settings and labelled as estimates.
+- **Catalogue:** now stores def_index and paint_index (migration 0004, which also triggers a fresh catalogue download).
+- **Tests:** 51 Rust tests (+1 ignored real-data check) including a recorded live Steam answer, Steam money formats, CSFloat listing/sales mapping and errors, URL building, cache and back-off; 44 frontend tests including the fee maths.
+
+**Verified live on the owner's PC (2026-12-18):** 10 of 12 inventory items priced from Steam in 33 s (the other 2 are opened graffiti, not marketable); item detail with median and 24 h volume; Market Explorer for AK-47 | Redline across 4 exteriors (FT $28.30, 84 sold in 24 h); CSFloat key prompt without a key. **Not yet verified live:** CSFloat listings, lowest prices and sales (no key saved yet).
 
 ### Phase 5 – Inventory management and Loadout Studio
 - **Inventory:** grid and list, search (names, stickers, collections), filters for weapon category, exterior, rarity, StatTrak™, Souvenir, has stickers and tradable / trade hold, sort by price, float (both directions; items without float last), category, rarity and name. Filter state is saved in SQLite (`inventory_filters` setting) and restored on start. Every item is marked Owned. Compare mode: pick 2–4 items and see rarity, type, exterior, float (with source), seed, collection, stickers, StatTrak/Souvenir, tradability and price side by side.
@@ -52,8 +63,8 @@
 
 ## Not done yet
 
-- Real Steam Market and CSFloat prices (Phase 6). Prices, price history and Market Explorer listings are sample data and labelled SAMPLE.
-- The `prices` table exists and is tested but is not used yet.
+- CSFloat live verification needs the owner's API key (Settings → CSFloat API key).
+- Price alerts only show inside the app while it runs (no background service).
 - Agents: only owned agents can be equipped (the item catalogue has no agent list yet).
 - Acquisition dates and trade-hold end dates are not in the public inventory API, so they are not shown.
 - Only one loadout and one wishlist in the UI; the schema supports several.
@@ -77,5 +88,5 @@
 
 ## Next actions
 
-1. Owner tries the Loadout Studio and inventory compare.
-2. Phase 6 – real Steam Market and CSFloat prices, sales history, fee-adjusted estimates.
+1. Owner saves a CSFloat API key in Settings so CSFloat prices, listings and sales can be checked live.
+2. Phase 7 – Skin Workshop and matching engine.

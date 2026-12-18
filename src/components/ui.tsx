@@ -3,6 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import type { AppliedSticker, Price, Rarity } from "../services/types";
 import { priceLabel, priceTooltip, timeAgo } from "../services/format";
 import { Icon } from "./Icon";
+import { isTauri } from "../services/backend";
 
 export function SampleBadge({ label = "Sample data" }: { label?: string }) {
   return (
@@ -16,7 +17,7 @@ export function SampleBadge({ label = "Sample data" }: { label?: string }) {
 export function PageHeader({
   title,
   subtitle,
-  sample = true,
+  sample = !isTauri(),
   actions,
 }: {
   title: string;

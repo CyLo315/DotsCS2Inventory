@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { inventoryService, uiSettingsService } from "../../services";
+import { useNavigate } from "react-router-dom";
+import { inventoryService, priceService, uiSettingsService } from "../../services";
 import { BackendError, isTauri } from "../../services/backend";
 import type { InventoryItem, InventorySnapshot, Wear } from "../../services/types";
 import { WEARS } from "../../services/types";
@@ -9,7 +10,7 @@ import { ItemCard } from "../../components/ItemCard";
 import { Icon } from "../../components/Icon";
 import { ItemDetailPanel } from "./ItemDetailPanel";
 import { CATEGORIES, DEFAULT_FILTERS, MAX_COMPARE, applyFilters, raritiesIn, restoreFilters, toggleCompare, type InventoryFilters, type Sort } from "./filters";
-import { bestPrice, itemValue } from "../../services/prices";
+import { MAX_AGE_MS, bestPrice, itemValue } from "../../services/prices";
 
 /** Friendly text for inventory errors from Rust. */
 function describe(e: unknown): { title: string; text: string } {
@@ -34,7 +35,20 @@ function describe(e: unknown): { title: string; text: string } {
   }
 }
 
+// Prices are filled in automatically once per app session; later updates are manual.
+let autoPricesDone = false;
+
+const isStale = (i: InventoryItem) => {
+  if (!i.marketable) return false;
+  const p = bestPrice(i.prices);
+  return !p || Date.now() - new Date(p.fetchedAt).getTime() > MAX_AGE_MS;
+};
+
 export function Inventory() {
+  const navigate = useNavigate();
+  const [priceProgress, setPriceProgress] = useState<string | null>(null);
+  const [priceErrors, setPriceErrors] = useState<{ source: string; code: string; message: string }[]>([]);
+  const priceRun = useRef<{ cancelled: boolean } | null>(null);
   const [snap, setSnap] = useState<InventorySnapshot | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -67,6 +81,39 @@ export function Inventory() {
   }, [f, filtersLoaded]);
 
   const set = (patch: Partial<InventoryFilters>) => setF((prev) => ({ ...prev, ...patch }));
+
+  const updatePrices = async (items: InventoryItem[]) => {
+    const names = [...new Set(items.filter(isStale).map((i) => i.marketHashName))];
+    if (!names.length || priceRun.current) return;
+    const run = { cancelled: false };
+    priceRun.current = run;
+    setPriceErrors([]);
+    setPriceProgress(`Updating prices 0 / ${names.length}`);
+    const r = await priceService.refreshMany(names, {
+      signal: run,
+      onProgress: async (done, total) => {
+        setPriceProgress(`Updating prices ${done} / ${total}`);
+        // Show prices as they arrive, every few items.
+        if (done % 3 === 0 || done === total) setSnap(await inventoryService.reloadPrices());
+      },
+    });
+    setSnap(await inventoryService.reloadPrices());
+    setPriceErrors(r.errors);
+    setPriceProgress(null);
+    priceRun.current = null;
+  };
+
+  // Fill in missing or old prices once per session (Steam and CSFloat are asked one item at a time).
+  useEffect(() => {
+    if (!snap || snap.origin !== "live" || autoPricesDone) return;
+    autoPricesDone = true;
+    updatePrices(snap.items);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [snap?.fetchedAt]);
+
+  useEffect(() => () => {
+    if (priceRun.current) priceRun.current.cancelled = true;
+  }, []);
 
   const refresh = async () => {
     setRefreshing(true);
@@ -101,13 +148,17 @@ export function Inventory() {
         <PageHeader
           title="Inventory"
           sample={!desktop}
-          subtitle={snap ? `${items.length} of ${data.length} items · ${formatMoney(total)} USD at sample CSFloat prices · all owned` : undefined}
+          subtitle={snap ? `${items.length} of ${data.length} items · ${formatMoney(total)} USD market value (CSFloat lowest, else Steam lowest) · ${data.filter((i) => bestPrice(i.prices)).length} priced${data.some((i) => !i.marketable) ? ` · ${data.filter((i) => !i.marketable).length} not marketable` : ""} · all owned` : undefined}
           actions={
             <>
               {desktop && (
                 <span className="inv-status">
-                  {live && <SampleBadge label="Sample prices" />}
+                  {!live && <SampleBadge label="Sample prices" />}
                   <small className="muted">{snap?.fetchedAt ? `Items from Steam · loaded ${timeAgo(snap.fetchedAt)}` : "Not loaded from Steam yet"}</small>
+                  <button className="btn" onClick={() => updatePrices(data)} disabled={!!priceProgress || !live} title="Asks Steam and CSFloat for items without a price or with prices older than 6 hours">
+                    {priceProgress ? <span className="spinner" /> : <Icon name="market" size={15} />}
+                    {priceProgress ?? "Update prices"}
+                  </button>
                   <button className="btn" onClick={refresh} disabled={refreshing}>
                     {refreshing ? <span className="spinner" /> : <Icon name="refresh" size={15} />}
                     {refreshing ? "Loading…" : "Refresh"}
@@ -135,6 +186,17 @@ export function Inventory() {
             </div>
           </div>
         )}
+
+        {priceErrors.map((e) => (
+          <div key={e.source + e.code} className={`notice ${e.code === "csfloat_key_missing" ? "" : "notice--error"}`}>
+            <Icon name="info" size={16} />
+            <div>
+              <strong>{e.code === "csfloat_key_missing" ? "CSFloat prices need your API key" : `${e.source} prices paused`}</strong>
+              <span>{e.message}</span>
+            </div>
+            {e.code.startsWith("csfloat_key") && <button className="btn" onClick={() => navigate("/settings")}>Open Settings</button>}
+          </div>
+        ))}
 
         <div className="toolbar">
           <SearchInput value={f.query} onChange={(query) => set({ query })} placeholder="Search items, stickers or collections" />
@@ -246,7 +308,13 @@ export function Inventory() {
           </table>
         )}
       </div>
-      {selected && !compareMode && <ItemDetailPanel item={selected} onClose={() => setSelectedId(null)} />}
+      {selected && !compareMode && (
+        <ItemDetailPanel
+          item={selected}
+          onClose={() => setSelectedId(null)}
+          onPrices={async () => setSnap(await inventoryService.reloadPrices())}
+        />
+      )}
       {showCompare && (
         <CompareModal items={compareIds.map((id) => data.find((i) => i.assetId === id)).filter((i): i is InventoryItem => !!i)} onClose={() => setShowCompare(false)} />
       )}

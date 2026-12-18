@@ -2,7 +2,7 @@
 
 CS2 companion desktop app for Windows. Read-only: it shows your inventory, plans loadouts, browses Steam Market and CSFloat prices, previews sticker crafts and tracks a wishlist. It never trades, buys, sells or asks for your Steam password.
 
-**Status:** Phase 5 – real Steam inventory with filters and compare, Loadout Studio with several loadouts, CS2 slot rules and budgets. Prices are still sample data and marked SAMPLE until Phase 6. See [PROJECT_STATUS.md](PROJECT_STATUS.md).
+**Status:** Phase 6 – real Steam inventory and real market prices from the Steam Community Market (no login) and CSFloat (your API key), with fee-adjusted estimates. See [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
 Stack: Tauri 2 · React 19 · TypeScript · Vite · Rust · SQLite (rusqlite) · Windows Credential Manager (keyring).
 
@@ -98,4 +98,5 @@ See [API_REFERENCE.md](API_REFERENCE.md) for the external endpoints and their st
 1. Start DotsCS2Inventory and click **Sign in with Steam**. Steam's own sign-in page opens in your browser; the app only receives your public Steam ID.
 2. Your Steam **Inventory** privacy must be **Public** (Steam → Profile → Edit Profile → Privacy Settings). It is a separate setting from profile privacy.
 3. Open **Inventory**. It loads from Steam and is cached; **Refresh** is limited to once every 5 minutes so Steam does not block requests. Use **Compare** to put 2–4 items side by side.
-4. Open **Loadout Studio** to plan T and CT loadouts. Click a slot to choose one of your items or a market idea (marked Not owned) and to set a slot budget. Use New / Duplicate to keep several loadouts and **Compare** to see two side by side.
+4. Prices load automatically for items without a price or older than 6 hours (one request every few seconds). For CSFloat prices and listings, create a free API key in your CSFloat profile (Developers) and paste it in **Settings → CSFloat API key**; it is stored in Windows Credential Manager.
+5. Open **Loadout Studio** to plan T and CT loadouts. Click a slot to choose one of your items or a market idea (marked Not owned) and to set a slot budget. Use New / Duplicate to keep several loadouts and **Compare** to see two side by side.

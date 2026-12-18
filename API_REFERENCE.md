@@ -15,7 +15,8 @@ Status values:
 | `https://steamcommunity.com/profiles/{steamid64}/?xml=1` | Persona name, full avatar, privacy state | None | **Verified (live)** 2026-12-18: HTTP 200, name and avatar shown in the app |
 | `https://steamcommunity.com/inventory/{steamid64}/730/2?l=english&count=2000[&start_assetid=…]` | CS2 inventory: `assets`, `descriptions` (tags, sticker HTML, inspect action), `asset_properties` (wear, pattern, certificate), `more_items`/`last_assetid` | None; **Inventory** privacy must be Public (separate from profile privacy) | **Verified (live)** 2026-12-18: private inventory → HTTP 403 body `null`; repeated requests → HTTP 429 body `null`; public → HTTP 200, 12 items mapped |
 | `https://api.steampowered.com/ISteamUser/GetPlayerSummaries/v2/` | Profile name and avatar | Steam Web API key (personal, never shipped) | Implemented, used only if a key is saved; not tested live (no key) |
-| `https://steamcommunity.com/market/priceoverview/?appid=730&currency=1&market_hash_name=…` | Lowest price, median price, 24 h volume | None | **Verified (live)** 2026-12-18: HTTP 200 for "AK-47 \| Redline (Field-Tested)", body `{"success":true,"lowest_price":"$28.31","volume":"84","median_price":"$28.27"}` |
+| `https://steamcommunity.com/market/priceoverview/?appid=730&currency={1 USD, 2 GBP, 3 EUR, 20 CAD, 21 AUD}&market_hash_name=…` | Lowest listing, median sale, 24 h volume (used for every Steam price in the app) | None | **Verified (live)** 2026-12-18 after the Market rebuild: HTTP 200 `{"success":true,"lowest_price":"$0.24","volume":"216","median_price":"$0.24"}`; unknown names answer HTTP 500 `{"success":false}`; a 12-item inventory was priced in 33 s at the app's 3 s spacing without a 429 |
+| `https://steamcommunity.com/market/search/render/?…&norender=1` | Market search | None | **Not usable** 2026-12-18: returns the Steam error page since the Market rebuild; the app does not use it |
 | `https://steamcommunity.com/market/pricehistory/` | Price history | Requires a logged-in Steam session cookie | Verified (docs): **not used**; the app will not collect session cookies |
 
 Inventory notes (observed live 2026-12-18):
@@ -25,18 +26,20 @@ Inventory notes (observed live 2026-12-18):
 
 Notes:
 - Valve rebuilt the Community Market on 23 Nov 2026. Each Steam endpoint gets a live test before a feature relies on it.
-- Steam fee 5% + CS2 game fee 10% (15% total) as of 2026; the rebuild allows game fees to change, so the value lives in settings.
+- Steam fee 5% + CS2 game fee 10% (15% total), with no change reported as of 2026-12-18; the rebuild lets games change their fee, so both are settings. The estimate reproduces Steam's rounding (each fee rounded down, at least 1 cent).
+- App limits for Steam prices: 3 s between requests, prices reused for 6 h, 30 min pause after a 429.
 - Steam Web API terms: keys are personal and confidential, 100,000 calls/day, no implied Valve endorsement, no stored passwords.
 
 ## CSFloat
 
 | Endpoint | Purpose | Auth | Status |
 |---|---|---|---|
-| `https://csfloat.com/api/v1/listings` | Listings with float range, paint seed, paint index, StatTrak/Souvenir, price (cents), rarity, collection, stickers, sort; 50 per page | API key in `Authorization` header | Verified (docs). Live 2026-12-18 **without** a key: HTTP 403, empty body. Retest with key in Phase 6 |
-| Sales history by item name (used by community libraries) | Price history | API key | Not in official docs; assumption, to test in Phase 6 |
+| `https://csfloat.com/api/v1/listings?type=buy_now&sort_by=…&limit≤50&def_index&paint_index&min_float&max_float&paint_seed&category&min_price&max_price&market_hash_name&cursor` | Listing search and the lowest-listing price per item | API key in `Authorization` header | Verified (docs). Without a key: HTTP 403 (live 2026-12-18). Handles both `{ data, cursor }` and bare-array answers; **to test live once the owner saves a key** |
+| `https://csfloat.com/api/v1/history/{market_hash_name}/sales` | Recent sales (Item Inspector) | API key | Used by community libraries, not on the docs page; implemented, **to test live once a key is saved** |
 
 Notes:
-- No published rate limit (only HTTP 429) and no published API terms; the app will throttle conservatively.
+- No published rate limit (only HTTP 429) and no published API terms; the app spaces CSFloat requests 1.5 s apart and pauses 10 minutes after a 429. 401/403 are shown as an invalid key.
+- Seller fee: 2% (third-party reviews, 2026; the terms allow up to 5%). Configurable in Settings.
 - The key is created under the developer tab of the user's CSFloat profile and is stored in Windows Credential Manager (implemented in Phase 3; Settings → CSFloat API key).
 
 ## Item data
@@ -71,4 +74,6 @@ The web view talks to Rust only through these commands (`src-tauri/src/commands.
 | `loadout_list`, `loadout_get`, `loadout_create`, `loadout_rename`, `loadout_duplicate`, `loadout_delete` | Manage loadouts |
 | `loadout_set_slot`, `loadout_replace`, `loadout_set_budget`, `loadout_set_slot_budget` | Slots and budgets |
 | `wishlist_list`, `wishlist_add`, `wishlist_update`, `wishlist_remove` | Wishlist |
+| `prices_cached`, `price_steam`, `price_csfloat` | Stored prices; fetch one item from Steam / CSFloat (6 h reuse, back-off) |
+| `csfloat_listings`, `csfloat_sales` | CSFloat listing search and recent sales (needs the saved key) |
 | `craft_list`, `craft_save`, `craft_delete` | Sticker crafts |

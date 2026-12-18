@@ -2,7 +2,8 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSession } from "../../app/session";
 import type { CatalogStatus, Currency, SecretStatus } from "../../services/types";
-import { catalogService, secretsService } from "../../services";
+import { catalogService, feeService, priceService, secretsService } from "../../services";
+import { DEFAULT_FEES, type Fees } from "../../services/fees";
 import { openExternal } from "../../services/external";
 import { formatDate } from "../../services/format";
 import { CSFLOAT_URL, DISCORD_INVITE_URL } from "../../config/links";
@@ -53,13 +54,15 @@ export function Settings() {
           <Icon name="market" />
           <h2>Currency</h2>
         </div>
-        <p className="muted">Prices are requested in this currency once live pricing arrives. Sample prices are in USD.</p>
+        <p className="muted">Steam Market prices are requested in this currency. CSFloat prices are always in USD. Prices already stored in another currency are fetched again when you update.</p>
         <div className="chips">
           {CURRENCIES.map((c) => (
             <button key={c} className={`chip ${currency === c ? "is-on" : ""}`} onClick={() => setCurrency(c)}>{c}</button>
           ))}
         </div>
       </section>
+
+      <FeesBlock />
 
       <CatalogBlock />
 
@@ -85,11 +88,10 @@ export function Settings() {
         <div className="settings-block__head">
           <Icon name="info" />
           <h2>Data</h2>
-          <SampleBadge />
         </div>
         <p className="muted">
-          Loadouts, wishlist, sticker crafts and settings are saved on this PC. Your inventory is loaded from Steam and cached
-          here. Market prices and price history are still simulated until the CSFloat and Steam Market phase.
+          Loadouts, wishlist, sticker crafts, settings, your inventory and market prices are saved on this PC. Prices come from the
+          Steam Community Market (no login) and CSFloat (your API key) and are reused for up to 6 hours.
         </p>
       </section>
     </div>
@@ -112,6 +114,7 @@ function ApiKeys() {
     setMsg(null);
     try {
       await secretsService.set("csfloat_api_key", value);
+      priceService.resetKeyState();
       setValue("");
       setStatus(await secretsService.status());
       setMsg({ ok: true, text: "Saved in Windows Credential Manager." });
@@ -126,6 +129,7 @@ function ApiKeys() {
     setBusy(true);
     try {
       await secretsService.clear("csfloat_api_key");
+      priceService.resetKeyState();
       setStatus(await secretsService.status());
       setMsg({ ok: true, text: "Key removed." });
     } finally {
@@ -224,6 +228,49 @@ function CatalogBlock() {
         {busy ? <span className="spinner" /> : <Icon name="refresh" size={15} />}
         {busy ? "Updating…" : "Update now"}
       </button>
+    </section>
+  );
+}
+
+function FeesBlock() {
+  const [fees, setFees] = useState<Fees>(DEFAULT_FEES);
+  const [saved, setSaved] = useState<string | null>(null);
+  useEffect(() => {
+    feeService.get().then(setFees).catch(() => {});
+  }, []);
+  const save = async (key: keyof Fees, raw: string) => {
+    const pct = Number(raw);
+    if (Number.isNaN(pct) || pct < 0 || pct > 50) return;
+    setFees((f) => ({ ...f, [key]: pct }));
+    try {
+      await feeService.set(key, pct);
+      setSaved("Saved");
+    } catch (e) {
+      setSaved(e instanceof Error ? e.message : String(e));
+    }
+  };
+  const field = (key: keyof Fees, label: string) => (
+    <label className="fee-field">
+      <span className="label">{label}</span>
+      <input type="number" min={0} max={50} step={0.1} defaultValue={fees[key]} key={`${key}-${fees[key]}`} onBlur={(e) => save(key, e.target.value)} />
+    </label>
+  );
+  return (
+    <section className="panel settings-block">
+      <div className="settings-block__head">
+        <Icon name="market" />
+        <h2>Selling fees for estimates</h2>
+      </div>
+      <p className="muted">
+        Used for the "you'd receive" estimates. Defaults checked on 18 Dec 2026: Steam 5% + CS2 game fee 10%, CSFloat seller fee 2%. Valve's rebuilt
+        Market lets games change their fee, so check it if estimates look off.
+      </p>
+      <div className="fee-fields">
+        {field("steamPct", "Steam fee %")}
+        {field("gamePct", "CS2 game fee %")}
+        {field("csfloatPct", "CSFloat seller fee %")}
+      </div>
+      {saved && <small className="muted">{saved}</small>}
     </section>
   );
 }

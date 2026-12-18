@@ -23,7 +23,7 @@ export function ItemCard({ item, selected, checkable, onClick }: { item: Invento
       </div>
       <div className="item-card__foot">
         <span className="item-card__float">{item.float !== null ? item.float.toFixed(4) : ""}</span>
-        <PriceTag price={bestPrice(item.prices)} compact />
+        <PriceTag price={bestPrice(item.prices)} compact missing={item.marketable ? "No price yet" : "Not marketable"} />
       </div>
       <span className="item-card__rarity" />
     </button>

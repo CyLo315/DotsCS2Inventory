@@ -1,14 +1,15 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import type { InventoryItem } from "../../services/types";
+import type { InventoryItem, ItemPrices as ItemPricesT } from "../../services/types";
+import { ItemPrices } from "../../components/ItemPrices";
 import { splitName } from "../../services/format";
-import { FloatBar, ItemArt, PriceTag, RarityTag, Tag, floatSourceLabel } from "../../components/ui";
+import { FloatBar, ItemArt, RarityTag, Tag, floatSourceLabel } from "../../components/ui";
 import { Icon } from "../../components/Icon";
 import { wishlistService } from "../../services";
 import { openExternal } from "../../services/external";
 import { bestPrice, itemValue } from "../../services/prices";
 
-export function ItemDetailPanel({ item, onClose }: { item: InventoryItem; onClose: () => void }) {
+export function ItemDetailPanel({ item, onClose, onPrices }: { item: InventoryItem; onClose: () => void; onPrices?: (p: ItemPricesT) => void }) {
   const navigate = useNavigate();
   const [wished, setWished] = useState(false);
   const n = splitName(item.skin.name);
@@ -20,8 +21,8 @@ export function ItemDetailPanel({ item, onClose }: { item: InventoryItem; onClos
       id: `wish-${item.skin.id}-${item.wear}`,
       skin: item.skin,
       wear: item.wear,
-      targetPrice: Math.round(itemValue(item) * 0.9),
-      currentPrice: item.prices.csfloat,
+      targetPrice: Math.round(itemValue(item) * 0.9 * 100) / 100,
+      currentPrice: bestPrice(item.prices),
       alert: true,
       addedAt: new Date().toISOString(),
     });
@@ -79,10 +80,9 @@ export function ItemDetailPanel({ item, onClose }: { item: InventoryItem; onClos
       )}
 
       <div className="detail__section">
-        <span className="label">Prices</span>
+        <span className="label">Market prices</span>
         <div className="detail__prices">
-          <PriceTag price={bestPrice(item.prices)} />
-          <PriceTag price={item.prices.steam} />
+          <ItemPrices key={item.assetId} name={item.marketHashName} prices={item.prices} onUpdated={onPrices} />
         </div>
       </div>
 

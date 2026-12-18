@@ -80,6 +80,7 @@ export function toInventoryItem(s: SteamItem): InventoryItem {
     team: s.team ?? null,
     acquiredAt: null,
     tradable: s.tradable,
+    marketable: s.marketable,
     tradableAfter: null,
     prices: { ...EMPTY_PRICES },
   };

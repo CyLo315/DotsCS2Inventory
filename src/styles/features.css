@@ -377,3 +377,33 @@
 .cmpi__cell { padding: 8px 0; border-top: 1px solid var(--border); font-size: 13px; min-width: 0; }
 .cmpi__float { display: flex; flex-direction: column; gap: 4px; }
 .cmpi__stickers { margin: 0; padding-left: 16px; }
+
+/* ---------- Phase 6: real prices ---------- */
+.price--none { color: var(--muted); font-size: 12.5px; }
+.item-prices { display: flex; flex-direction: column; gap: 12px; }
+.item-prices__grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
+.item-prices__grid > div { display: flex; flex-direction: column; gap: 4px; }
+.item-prices__receive { display: flex; flex-direction: column; gap: 2px; font-size: 13px; padding: 10px; border-radius: 8px; background: var(--surface-3); }
+.item-prices__actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.sales-list { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.sales-list li { display: grid; grid-template-columns: 120px 1fr auto; gap: 10px; font-size: 13px; padding: 4px 0; border-top: 1px solid var(--border); }
+.dash-note { font-size: 12.5px; margin-top: 10px; }
+.mx-pick { display: flex; gap: 16px; align-items: center; margin-bottom: 16px; }
+.mx-pick__search { position: relative; flex: 1; max-width: 520px; }
+.mx-suggest { position: absolute; z-index: 20; top: calc(100% + 4px); left: 0; right: 0; list-style: none; margin: 0; padding: 4px; border-radius: 10px; border: 1px solid var(--border-strong); background: var(--bg-elev); box-shadow: var(--shadow); max-height: 360px; overflow: auto; }
+.mx-suggest button { display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 10px; border: 0; border-radius: 8px; background: none; text-align: left; }
+.mx-suggest button:hover { background: var(--surface-2); }
+.mx-pick__skin { display: flex; align-items: center; gap: 12px; padding: 6px 14px 6px 6px; border-radius: 12px; border: 1px solid var(--border); border-left: 3px solid var(--rarity); background: var(--surface); }
+.mx-pick__skin > div { display: flex; flex-direction: column; }
+.mx-compare { margin-bottom: 18px; display: flex; flex-direction: column; gap: 10px; }
+.mx-compare__actions { display: flex; gap: 10px; align-items: center; }
+.mx-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.mx-table th { text-align: left; font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; padding: 6px 8px; }
+.mx-table td { padding: 8px; border-top: 1px solid var(--border); vertical-align: top; }
+.mx-table .price--compact { align-items: flex-start; }
+.mx-receive { display: flex; flex-direction: column; gap: 2px; }
+.listing__stickers { display: flex; gap: 2px; margin-top: 2px; }
+.listing { grid-template-columns: 84px minmax(180px, 1.3fr) 140px minmax(160px, 1fr) auto; }
+.fee-fields { display: flex; gap: 14px; flex-wrap: wrap; }
+.fee-field { display: flex; flex-direction: column; gap: 4px; }
+.fee-field input { width: 140px; }

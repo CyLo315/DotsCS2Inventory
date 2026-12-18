@@ -3,23 +3,13 @@ import { compareLoadouts, resolvePick, summarize, type Resolved } from "./budget
 import { slotById } from "./slots";
 import { sampleSkins } from "../../mocks/catalog";
 import { sampleInventory, samplePrice } from "../../mocks/sampleData";
-import type { LoadoutState, MarketListing } from "../../services/types";
+import type { LoadoutState } from "../../services/types";
 
 const ak = sampleSkins.find((s) => s.name === "AK-47 | Redline")!;
 const awp = sampleSkins.find((s) => s.name === "AWP | Asiimov")!;
-const listing = (skinId: string, amount: number): MarketListing => ({
-  id: `l-${skinId}`,
-  skin: sampleSkins.find((s) => s.id === skinId)!,
-  wear: "Field-Tested",
-  float: null,
-  paintSeed: null,
-  stattrak: false,
-  stickers: [],
-  price: samplePrice(amount, "CSFloat", "listing", 5),
-});
 const prices: Record<string, number> = { [ak.id]: 30, [awp.id]: 120 };
-const cheapest = (id: string) => (prices[id] ? listing(id, prices[id]) : null);
-const owned = { ...sampleInventory[0], prices: { ...sampleInventory[0].prices, csfloat: samplePrice(500, "CSFloat", "lowest listing", 1) } };
+const cheapest = (skin: { id: string }) => ({ wear: "Field-Tested", price: prices[skin.id] ? samplePrice(prices[skin.id], "CSFloat", "lowest listing", 5) : null });
+const owned = { ...sampleInventory[0], prices: { steam: null, steamMedian: null, csfloat: samplePrice(500, "CSFloat", "lowest listing", 1) } };
 
 const state = (over: Partial<LoadoutState> = {}): LoadoutState => ({
   id: 1,

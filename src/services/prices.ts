@@ -55,6 +55,8 @@ export type CsfQuery = {
 };
 
 export const EMPTY_PRICES: ItemPrices = { steam: null, steamMedian: null, csfloat: null };
+/** Same 6-hour reuse window as the Rust price cache. */
+export const MAX_AGE_MS = 6 * 60 * 60 * 1000;
 const LIVE_WINDOW_MS = 10 * 60_000;
 
 export function toPrice(e: PriceEntry): Price {

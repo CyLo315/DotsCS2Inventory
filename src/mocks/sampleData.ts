@@ -82,6 +82,7 @@ function buildInventory(): InventoryItem[] {
       team: null,
       acquiredAt: daysAgo(rng.int(3, 900)),
       tradable: !tradableAfter,
+      marketable: true,
       tradableAfter,
       prices: {
         steamMedian: null,

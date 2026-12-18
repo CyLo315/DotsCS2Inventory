@@ -1,13 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { catalogService, inventoryService, loadoutService, marketService } from "../../services";
+import { catalogService, inventoryService, loadoutService, priceService } from "../../services";
 import { useService } from "../../services/useService";
-import type { CatalogSkin, InventoryItem, LoadoutState, LoadoutSummary, Pick } from "../../services/types";
+import type { CatalogSkin, InventoryItem, ItemPrices, LoadoutState, LoadoutSummary, Pick } from "../../services/types";
 import { formatMoney, splitName } from "../../services/format";
-import { ItemArt, Loading, Modal, PageHeader, PriceTag, SampleBadge, Segmented, Tag } from "../../components/ui";
+import { ItemArt, Loading, Modal, PageHeader, PriceTag, Segmented, Tag } from "../../components/ui";
 import { Icon } from "../../components/Icon";
 import { ALL_SLOTS, GROUPS, SLOTS, itemFits, skinFits, type Side, type Slot } from "./slots";
-import { compareLoadouts, resolvePick, summarize, type Resolved } from "./budget";
-import { bestPrice, itemValue } from "../../services/prices";
+import { compareLoadouts, resolvePick, summarize, type IdeaPrice, type Resolved } from "./budget";
+import { bestPrice, ideaWear, itemValue, marketName } from "../../services/prices";
 
 type NameDialog = { mode: "new" | "rename" | "duplicate"; value: string } | null;
 
@@ -21,6 +21,9 @@ export function LoadoutStudio() {
   const [editing, setEditing] = useState<Slot | null>(null);
   const [dialog, setDialog] = useState<NameDialog>(null);
   const [error, setError] = useState<string | null>(null);
+  // Real prices for market ideas, keyed by market hash name (exterior used for pricing: Field-Tested when possible).
+  const [book, setBook] = useState<Map<string, ItemPrices>>(new Map());
+  const [pricing, setPricing] = useState<string | null>(null);
 
   const report = (e: unknown) => setError(e instanceof Error ? e.message : String(e));
   const reloadList = useCallback(() => loadoutService.list().then(setList).catch(report), []);
@@ -45,11 +48,48 @@ export function LoadoutStudio() {
     loadoutService.replace(loadout.id, auto).then(setLoadout).then(reloadList).catch(report);
   }, [inv.data, cat.data, loadout, reloadList]);
 
+  const priceFor = useCallback<IdeaPrice>(
+    (skin) => {
+      const wear = ideaWear(skin);
+      const p = book.get(marketName(skin, wear));
+      return { wear, price: p ? bestPrice(p) : null };
+    },
+    [book],
+  );
+
   const resolveFor = useCallback(
     (l: LoadoutState) =>
-      Object.fromEntries(ALL_SLOTS.map((s) => [s.id, resolvePick(s, l.picks[s.id], items, catalog, marketService.cheapestFor)])) as Record<string, Resolved | null>,
-    [items, catalog],
+      Object.fromEntries(ALL_SLOTS.map((s) => [s.id, resolvePick(s, l.picks[s.id], items, catalog, priceFor)])) as Record<string, Resolved | null>,
+    [items, catalog, priceFor],
   );
+
+  // Load stored prices for market ideas in this loadout, then ask the markets for any that are missing.
+  useEffect(() => {
+    if (!loadout || !catalog.length) return;
+    const names = Object.values(loadout.picks)
+      .filter((p): p is Extract<Pick, { kind: "market" }> => p.kind === "market")
+      .map((p) => catalog.find((s) => s.id === p.skinId))
+      .filter((s): s is CatalogSkin => !!s)
+      .map((s) => marketName(s, ideaWear(s)));
+    if (!names.length) return;
+    let cancelled = false;
+    (async () => {
+      const cached = await priceService.cached(names);
+      if (cancelled) return;
+      setBook((b) => new Map([...b, ...cached]));
+      const missing = names.filter((n) => !cached.get(n) || !bestPrice(cached.get(n)!));
+      if (!missing.length) return;
+      setPricing(`Pricing ${missing.length} market ideas…`);
+      const run = { cancelled: false };
+      const r = await priceService.refreshMany(missing, { signal: run, onProgress: (d, t) => !cancelled && setPricing(`Pricing market ideas ${d} / ${t}`) });
+      if (cancelled) return;
+      setBook(new Map([...(await priceService.cached(names))]));
+      setPricing(r.errors.length ? r.errors.map((e) => `${e.source}: ${e.message}`).join(" ") : null);
+    })().catch(() => setPricing(null));
+    return () => {
+      cancelled = true;
+    };
+  }, [loadout, catalog]);
   const resolved = useMemo(() => (loadout ? resolveFor(loadout) : {}), [loadout, resolveFor]);
   const summary = useMemo(() => (loadout ? summarize(loadout, resolved) : null), [loadout, resolved]);
 
@@ -96,7 +136,6 @@ export function LoadoutStudio() {
         subtitle="Plan T and CT loadouts with your own skins and market ideas."
         actions={
           <>
-            <SampleBadge label="Sample prices" />
             <Segmented
               value={mode}
               onChange={setMode}
@@ -128,6 +167,7 @@ export function LoadoutStudio() {
         />
       </div>
       {error && <p className="form-error">{error}</p>}
+      {pricing && <p className="muted">{pricing}</p>}
 
       {mode === "compare" ? (
         <LoadoutCompare current={loadout} list={list} side={side} resolveFor={resolveFor} />
@@ -161,6 +201,7 @@ export function LoadoutStudio() {
           slot={editing}
           owned={items.filter((i) => itemFits(editing, i))}
           market={catalog.filter((s) => skinFits(editing, s))}
+          priceBook={book}
           current={loadout.picks[editing.id]}
           slotBudget={loadout.slotBudgets[editing.id]}
           onPick={(p) => {
@@ -226,7 +267,7 @@ function BudgetPanel({ loadout, summary, onBudget }: { loadout: LoadoutState; su
         <span style={{ width: `${pct}%` }} />
       </div>
       <small className="muted">
-        {summary.overBudget ? `${formatMoney(-summary.remaining)} USD over budget` : `${formatMoney(summary.remaining)} USD left`} · both sides · sample prices (cheapest sample listing), not real market data
+        {summary.overBudget ? `${formatMoney(-summary.remaining)} USD over budget` : `${formatMoney(summary.remaining)} USD left`} · both sides · CSFloat lowest listing, else Steam lowest listing; ideas priced in Field-Tested where it exists
       </small>
     </section>
   );
@@ -250,7 +291,7 @@ function MissingPanel({ summary }: { summary: ReturnType<typeof summarize> }) {
           ))}
         </ol>
       )}
-      <small className="muted">Prices are SAMPLE data until live market prices arrive.</small>
+      <small className="muted">Market prices change; check the listing before buying. Ideas without a price show "no price".</small>
     </section>
   );
 }
@@ -261,6 +302,7 @@ function SlotPicker({
   market,
   current,
   slotBudget,
+  priceBook,
   onPick,
   onSlotBudget,
   onClose,
@@ -270,6 +312,7 @@ function SlotPicker({
   market: CatalogSkin[];
   current?: Pick;
   slotBudget?: number;
+  priceBook: Map<string, ItemPrices>;
   onPick: (p: Pick | undefined) => void;
   onSlotBudget: (usd: number | null) => void;
   onClose: () => void;
@@ -312,13 +355,14 @@ function SlotPicker({
           <div className="picker">
             {shown.length === 0 && <p className="muted">No other skins for this slot.</p>}
             {shown.map((s) => {
-              const l = marketService.cheapestFor(s.id);
+              const wear = ideaWear(s);
+              const known = priceBook.get(marketName(s, wear));
               return (
                 <button key={s.id} className={`picker__item ${current?.kind === "market" && current.skinId === s.id ? "is-on" : ""}`} onClick={() => onPick({ kind: "market", skinId: s.id })}>
                   <ItemArt src={s.image} alt={s.name} rarity={s.rarity} size="sm" />
                   <span>{s.name}</span>
-                  <small>{l ? `from ${l.wear}` : "no sample price yet"}</small>
-                  {l && <PriceTag price={l.price} compact />}
+                  <small>{wear ? `priced in ${wear}` : ""}</small>
+                  {known && bestPrice(known) ? <PriceTag price={bestPrice(known)} compact /> : <small className="muted">price loads when added</small>}
                 </button>
               );
             })}

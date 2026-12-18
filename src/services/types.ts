@@ -20,6 +20,9 @@ export type CatalogSkin = {
   stattrak: boolean;
   team: Team;
   image: string;
+  /** Weapon and paint indices (from the synced catalogue) for CSFloat searches. */
+  defIndex?: number | null;
+  paintIndex?: number | null;
 };
 
 export type Sticker = {
@@ -95,6 +98,8 @@ export type InventoryItem = {
   team: string | null;
   acquiredAt: string | null;
   tradable: boolean;
+  /** False for items Steam does not allow on the market (e.g. opened graffiti). */
+  marketable: boolean;
   tradableAfter: string | null;
   prices: ItemPrices;
 };

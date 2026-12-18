@@ -1,6 +1,10 @@
 // Loadout value and budget calculations (pure functions, used by the Loadout Studio and its tests).
-import type { CatalogSkin, InventoryItem, LoadoutState, MarketListing, Pick, Price } from "../../services/types";
+import type { CatalogSkin, InventoryItem, LoadoutState, Pick, Price } from "../../services/types";
+import { bestPrice } from "../../services/prices";
 import { ALL_SLOTS, type Side, type Slot } from "./slots";
+
+/** Price for a skin the user does not own: the exterior it was priced in and the price, if known. */
+export type IdeaPrice = (skin: CatalogSkin) => { price: Price | null; wear: string | null };
 
 export type Resolved = {
   slot: Slot;
@@ -17,17 +21,17 @@ export function resolvePick(
   pick: Pick | undefined,
   inventory: InventoryItem[],
   catalog: CatalogSkin[],
-  cheapestFor: (skinId: string) => MarketListing | null,
+  priceFor: IdeaPrice,
 ): Resolved | null {
   if (!pick) return null;
   if (pick.kind === "owned") {
     const item = inventory.find((i) => i.assetId === pick.assetId);
-    return item ? { slot, skin: item.skin, owned: true, price: item.prices.csfloat, wear: item.wear, item } : null;
+    return item ? { slot, skin: item.skin, owned: true, price: bestPrice(item.prices), wear: item.wear, item } : null;
   }
   const skin = catalog.find((s) => s.id === pick.skinId);
   if (!skin) return null;
-  const l = cheapestFor(skin.id);
-  return { slot, skin, owned: false, price: l?.price ?? null, wear: l?.wear ?? null };
+  const p = priceFor(skin);
+  return { slot, skin, owned: false, price: p.price, wear: p.wear };
 }
 
 export type MissingPurchase = { resolved: Resolved; cost: number; cumulative: number; withinBudget: boolean };

@@ -5,6 +5,10 @@ import { useService } from "../../services/useService";
 import type { CatalogSkin, Sticker, StickerCraft } from "../../services/types";
 import { formatMoney } from "../../services/format";
 import { sampleStickerPrice } from "../../mocks/sampleData";
+import { priceService } from "../../services";
+import { bestPrice } from "../../services/prices";
+import { isTauri } from "../../services/backend";
+import type { ItemPrices } from "../../services/types";
 import { ItemArt, Loading, Modal, PageHeader, RarityTag, SearchInput } from "../../components/ui";
 import { Icon } from "../../components/Icon";
 
@@ -78,7 +82,38 @@ export function SkinWorkshop() {
     setCrafts(await craftService.list());
   };
 
-  const total = placed.reduce((s, p) => s + (p ? sampleStickerPrice(p.sticker) : 0), 0);
+  // Real sticker prices in the desktop app (Steam / CSFloat by exact sticker name); sample prices in the browser preview.
+  const live = isTauri();
+  const [book, setBook] = useState<Map<string, ItemPrices>>(new Map());
+  const [pricing, setPricing] = useState(false);
+  const placedNames = placed.filter((p): p is NonNullable<Placed> => !!p).map((p) => p.sticker.name);
+  useEffect(() => {
+    if (!live || !placedNames.length) return;
+    let cancelled = false;
+    (async () => {
+      const cached = await priceService.cached(placedNames);
+      if (cancelled) return;
+      setBook((b) => new Map([...b, ...cached]));
+      const missing = placedNames.filter((n) => !cached.get(n) || !bestPrice(cached.get(n)!));
+      if (!missing.length) return;
+      setPricing(true);
+      await priceService.refreshMany(missing);
+      const fresh = await priceService.cached(placedNames);
+      if (!cancelled) setBook((b) => new Map([...b, ...fresh]));
+      setPricing(false);
+    })().catch(() => setPricing(false));
+    return () => {
+      cancelled = true;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [live, placedNames.join("|")]);
+  const stickerPrice = (st: { name: string } & Parameters<typeof sampleStickerPrice>[0]): number | null => {
+    if (!live) return sampleStickerPrice(st);
+    const p = book.get(st.name);
+    return p ? bestPrice(p)?.amount ?? null : null;
+  };
+  const unknown = placed.filter((p) => p && stickerPrice(p.sticker) === null).length;
+  const total = placed.reduce((s, p) => s + (p ? stickerPrice(p.sticker) ?? 0 : 0), 0);
   const slotCount = skin?.category === "Pistols" ? 4 : 5;
 
   const place = (st: Sticker) => {
@@ -96,6 +131,7 @@ export function SkinWorkshop() {
     <div className="page">
       <PageHeader
         title="Skin Workshop"
+        sample={!live}
         subtitle="Preview sticker crafts before you buy. Positions are approximate in this prototype."
         actions={
           <select value={skin.id} onChange={(e) => setSkinId(e.target.value)} aria-label="Weapon skin">
@@ -143,7 +179,7 @@ export function SkinWorkshop() {
                       <img src={p.sticker.image} alt="" width={40} height={40} />
                       <div className="slot-list__info">
                         <span>{p.sticker.name.replace("Sticker | ", "")}</span>
-                        <small>{formatMoney(sampleStickerPrice(p.sticker))} · sample</small>
+                        <small>{stickerPrice(p.sticker) !== null ? `${formatMoney(stickerPrice(p.sticker)!)} USD${live ? "" : " · sample"}` : pricing ? "Loading price…" : "No price"}</small>
                         {active === i && (
                           <label className="scrape">
                             Scrape {Math.round(p.scrape * 100)}%
@@ -188,7 +224,7 @@ export function SkinWorkshop() {
           <div className="workshop__total">
             <span className="label">Sticker cost</span>
             <strong>{formatMoney(total)}</strong>
-            <small className="muted">Sample prices, USD, not real market data</small>
+            <small className="muted">{live ? `CSFloat lowest listing, else Steam lowest listing${unknown ? ` · ${unknown} without a price` : ""}` : "Sample prices, USD, not real market data"}</small>
           </div>
         </aside>
       </div>
@@ -214,7 +250,7 @@ function StickerPicker({ stickers, slot, onPick, onClose }: { stickers: Sticker[
           <button key={s.id} className="sticker-tile" onClick={() => onPick(s)} style={{ ["--rarity" as string]: s.rarity.color }}>
             <img src={s.image} alt="" loading="lazy" />
             <span>{s.name.replace("Sticker | ", "")}</span>
-            <small>{formatMoney(sampleStickerPrice(s))}</small>
+            {!isTauri() && <small>{formatMoney(sampleStickerPrice(s))}</small>}
           </button>
         ))}
       </div>
