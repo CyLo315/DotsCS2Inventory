@@ -4,6 +4,7 @@ mod db;
 mod error;
 mod http;
 mod inspect;
+mod prices;
 mod secrets;
 mod settings;
 mod steam;
@@ -104,6 +105,11 @@ pub fn run() {
             commands::craft_list,
             commands::craft_save,
             commands::craft_delete,
+            commands::prices_cached,
+            commands::price_steam,
+            commands::price_csfloat,
+            commands::csfloat_listings,
+            commands::csfloat_sales,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

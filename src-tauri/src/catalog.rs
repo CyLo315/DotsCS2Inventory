@@ -17,6 +17,9 @@ const STALE_AFTER_DAYS: i64 = 7;
 struct Named {
     #[serde(default)]
     id: Option<Value>,
+    /// Numeric weapon id (def_index) on `weapon` objects.
+    #[serde(default)]
+    weapon_id: Option<Value>,
     #[serde(default)]
     name: Option<String>,
 }
@@ -43,6 +46,8 @@ struct RawRarity {
 struct RawSkin {
     id: String,
     name: String,
+    #[serde(default)]
+    paint_index: Option<Value>,
     #[serde(default)]
     weapon: Option<Named>,
     #[serde(default)]
@@ -101,6 +106,8 @@ pub struct CatalogRow {
     pub market_hash_name: Option<String>,
     pub weapon_id: Option<String>,
     pub weapon_name: Option<String>,
+    pub def_index: Option<u32>,
+    pub paint_index: Option<u32>,
     pub category: Option<String>,
     pub pattern: Option<String>,
     pub rarity_name: Option<String>,
@@ -120,6 +127,14 @@ pub struct CatalogRow {
 pub struct Parsed {
     pub rows: Vec<CatalogRow>,
     pub rejected: usize,
+}
+
+fn as_u32(v: &Option<Value>) -> Option<u32> {
+    match v {
+        Some(Value::Number(n)) => n.as_u64().and_then(|x| u32::try_from(x).ok()),
+        Some(Value::String(s)) => s.parse().ok(),
+        _ => None,
+    }
 }
 
 fn valid_image(url: &Option<String>) -> bool {
@@ -162,6 +177,8 @@ pub fn parse_skins(json: &str) -> AppResult<Parsed> {
             kind: "skin",
             market_hash_name: None,
             weapon_id: s.weapon.as_ref().and_then(Named::id_str),
+            def_index: s.weapon.as_ref().and_then(|w| as_u32(&w.weapon_id)),
+            paint_index: as_u32(&s.paint_index),
             weapon_name: s.weapon.and_then(|w| w.name),
             category: s.category.and_then(|c| c.name),
             pattern: s.pattern.and_then(|p| p.name),
@@ -232,14 +249,15 @@ pub fn store(conn: &mut Connection, kind: &str, rows: &[CatalogRow]) -> AppResul
     {
         let mut stmt = tx.prepare(
             "INSERT OR REPLACE INTO item_catalog (id, kind, name, market_hash_name, weapon_id, weapon_name, category, pattern,
-               rarity_name, rarity_color, min_float, max_float, stattrak, souvenir, team, sticker_type, effect, tournament, image, updated_at)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20)",
+               rarity_name, rarity_color, min_float, max_float, stattrak, souvenir, team, sticker_type, effect, tournament, image, updated_at,
+               def_index, paint_index)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22)",
         )?;
         for r in rows {
             stmt.execute(params![
                 r.id, r.kind, r.name, r.market_hash_name, r.weapon_id, r.weapon_name, r.category, r.pattern, r.rarity_name,
                 r.rarity_color, r.min_float, r.max_float, r.stattrak, r.souvenir, r.team, r.sticker_type, r.effect, r.tournament,
-                r.image, ts
+                r.image, ts, r.def_index, r.paint_index
             ])?;
         }
     }
@@ -270,6 +288,11 @@ pub struct CatalogSkin {
     pub stattrak: bool,
     pub team: String,
     pub image: String,
+    /// Weapon def_index and paint_index (for CSFloat searches); missing on older cached copies.
+    #[serde(default)]
+    pub def_index: Option<u32>,
+    #[serde(default)]
+    pub paint_index: Option<u32>,
 }
 
 #[derive(Debug, Serialize, Clone, PartialEq)]
@@ -301,39 +324,7 @@ fn like(q: &Option<String>) -> String {
     format!("%{}%", q.as_deref().unwrap_or("").trim().replace('%', "").replace('_', ""))
 }
 
-pub fn list_skins(conn: &Connection, query: &Option<String>, weapon_ids: &Option<Vec<String>>, category: &Option<String>, limit: u32) -> AppResult<Vec<CatalogSkin>> {
-    let weapons = weapon_ids.as_ref().map(|w| serde_json::to_string(w)).transpose()?;
-    let mut stmt = conn.prepare(
-        "SELECT id, name, weapon_id, weapon_name, category, pattern, rarity_name, rarity_color, min_float, max_float, stattrak, team, image
-         FROM item_catalog
-         WHERE kind = 'skin' AND name LIKE ?1
-           AND (?2 IS NULL OR weapon_id IN (SELECT value FROM json_each(?2)))
-           AND (?3 IS NULL OR category = ?3)
-         ORDER BY name LIMIT ?4",
-    )?;
-    let rows = stmt.query_map(params![like(query), weapons, category, limit.min(10_000)], |r| {
-        Ok(CatalogSkin {
-            id: r.get(0)?,
-            name: r.get(1)?,
-            weapon_id: r.get::<_, Option<String>>(2)?.unwrap_or_default(),
-            weapon_name: r.get::<_, Option<String>>(3)?.unwrap_or_default(),
-            category: r.get::<_, Option<String>>(4)?.unwrap_or_default(),
-            pattern: r.get::<_, Option<String>>(5)?.unwrap_or_default(),
-            rarity: Rarity {
-                name: r.get::<_, Option<String>>(6)?.unwrap_or_default(),
-                color: r.get::<_, Option<String>>(7)?.unwrap_or_else(|| DEFAULT_COLOR.into()),
-            },
-            min_float: r.get::<_, Option<f64>>(8)?.unwrap_or(0.0),
-            max_float: r.get::<_, Option<f64>>(9)?.unwrap_or(1.0),
-            stattrak: r.get(10)?,
-            team: r.get::<_, Option<String>>(11)?.unwrap_or_else(|| "both".into()),
-            image: r.get::<_, Option<String>>(12)?.unwrap_or_default(),
-        })
-    })?;
-    Ok(rows.collect::<Result<_, _>>()?)
-}
-
-const SKIN_COLUMNS: &str = "id, name, weapon_id, weapon_name, category, pattern, rarity_name, rarity_color, min_float, max_float, stattrak, team, image";
+const SKIN_COLUMNS: &str = "id, name, weapon_id, weapon_name, category, pattern, rarity_name, rarity_color, min_float, max_float, stattrak, team, image, def_index, paint_index";
 
 fn skin_from_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<CatalogSkin> {
     Ok(CatalogSkin {
@@ -352,6 +343,8 @@ fn skin_from_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<CatalogSkin> {
         stattrak: r.get(10)?,
         team: r.get::<_, Option<String>>(11)?.unwrap_or_else(|| "both".into()),
         image: r.get::<_, Option<String>>(12)?.unwrap_or_default(),
+        def_index: r.get(13)?,
+        paint_index: r.get(14)?,
     })
 }
 
@@ -360,6 +353,19 @@ pub fn find_skin_by_name(conn: &Connection, name: &str) -> AppResult<Option<Cata
     Ok(conn
         .query_row(&format!("SELECT {SKIN_COLUMNS} FROM item_catalog WHERE kind = 'skin' AND name = ?1 LIMIT 1"), [name], skin_from_row)
         .optional()?)
+}
+
+pub fn list_skins(conn: &Connection, query: &Option<String>, weapon_ids: &Option<Vec<String>>, category: &Option<String>, limit: u32) -> AppResult<Vec<CatalogSkin>> {
+    let weapons = weapon_ids.as_ref().map(|w| serde_json::to_string(w)).transpose()?;
+    let mut stmt = conn.prepare(&format!(
+        "SELECT {SKIN_COLUMNS} FROM item_catalog
+         WHERE kind = 'skin' AND name LIKE ?1
+           AND (?2 IS NULL OR weapon_id IN (SELECT value FROM json_each(?2)))
+           AND (?3 IS NULL OR category = ?3)
+         ORDER BY name LIMIT ?4"
+    ))?;
+    let rows = stmt.query_map(params![like(query), weapons, category, limit.min(10_000)], skin_from_row)?;
+    Ok(rows.collect::<Result<_, _>>()?)
 }
 
 pub fn list_stickers(conn: &Connection, query: &Option<String>, limit: u32) -> AppResult<Vec<CatalogSticker>> {
@@ -436,7 +442,7 @@ mod tests {
     use crate::db::open_in_memory;
 
     const SKINS: &str = r##"[
-      {"id":"skin-1","name":"AK-47 | Redline","weapon":{"id":"weapon_ak47","weapon_id":7,"name":"AK-47"},
+      {"id":"skin-1","name":"AK-47 | Redline","weapon":{"id":"weapon_ak47","weapon_id":7,"name":"AK-47"},"paint_index":"282",
        "category":{"id":"c","name":"Rifles"},"pattern":{"id":"p","name":"Redline"},"min_float":0.1,"max_float":0.7,
        "rarity":{"id":"r","name":"Classified","color":"#d32ce6"},"stattrak":true,"team":{"id":"terrorists","name":"T"},
        "image":"https://example.com/ak.png","extra":"ignored"},
@@ -461,6 +467,7 @@ mod tests {
         let ak = &p.rows[0];
         assert_eq!(ak.weapon_id.as_deref(), Some("weapon_ak47"));
         assert_eq!(ak.team.as_deref(), Some("terrorists"));
+        assert_eq!((ak.def_index, ak.paint_index), (Some(7), Some(282)));
         assert!(ak.stattrak);
         assert_eq!(p.rows[1].rarity_color, None, "invalid colours are dropped");
     }
@@ -491,6 +498,7 @@ mod tests {
         let ak = list_skins(&conn, &Some("redline".into()), &Some(vec!["weapon_ak47".into()]), &Some("Rifles".into()), 10).unwrap();
         assert_eq!(ak.len(), 1);
         assert_eq!(ak[0].rarity.color, "#d32ce6");
+        assert_eq!((ak[0].def_index, ak[0].paint_index), (Some(7), Some(282)));
         let none = list_skins(&conn, &None, &Some(vec!["weapon_awp".into()]), &None, 10).unwrap();
         assert!(none.is_empty());
         let st = list_stickers(&conn, &Some("titan".into()), 10).unwrap();

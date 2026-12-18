@@ -4,7 +4,7 @@ use crate::error::{AppError, AppResult};
 use crate::secrets::{self, SecretName};
 use crate::settings;
 use crate::store::{self, Account, Loadout, LoadoutSummary, Pick, SlotPick, StickerCraft, WishlistItem};
-use crate::{steam, steam_auth};
+use crate::{prices, steam, steam_auth};
 use crate::AppState;
 use serde::Serialize;
 use tauri::State;
@@ -324,4 +324,109 @@ pub fn craft_save(state: State<'_, AppState>, craft: StickerCraft) -> Cmd<i64> {
 #[tauri::command]
 pub fn craft_delete(state: State<'_, AppState>, id: i64) -> Cmd<()> {
     with_db(&state, |c| store::craft_delete(c, id))
+}
+
+// ---------- Prices ----------
+
+fn steam_currency(c: &rusqlite::Connection) -> AppResult<String> {
+    settings::currency(c)
+}
+
+fn csfloat_key(state: &AppState) -> AppResult<String> {
+    state
+        .secrets
+        .get(SecretName::CsfloatApiKey)?
+        .ok_or_else(|| AppError::new("csfloat_key_missing", "Add your CSFloat API key in Settings to see CSFloat prices and listings."))
+}
+
+/// Latest stored prices for the names (Steam in the chosen currency, CSFloat in USD), any age.
+#[tauri::command]
+pub fn prices_cached(state: State<'_, AppState>, names: Vec<String>) -> Cmd<Vec<prices::PriceEntry>> {
+    if names.len() > 5000 {
+        return Err(AppError::invalid("Too many items"));
+    }
+    with_db(&state, |c| prices::latest(c, &names, &steam_currency(c)?))
+}
+
+/// Steam lowest listing, median sale and 24 h volume. Reuses prices younger than 6 hours unless `force`.
+#[tauri::command]
+pub async fn price_steam(state: State<'_, AppState>, name: String, force: bool) -> Cmd<Vec<prices::PriceEntry>> {
+    let (currency, cached) = with_db(&state, |c| {
+        let cur = steam_currency(c)?;
+        let cached = prices::latest(c, std::slice::from_ref(&name), &cur)?;
+        Ok((cur, cached))
+    })?;
+    if !force && prices::is_fresh(&cached, &name, "steam") {
+        return Ok(cached.into_iter().filter(|e| e.source == "steam").collect());
+    }
+    with_db(&state, |c| prices::check_steam_backoff(c))?;
+    let fetched = prices::fetch_steam(&state.http, &name, &currency).await;
+    with_db(&state, |c| match fetched {
+        Ok(entries) => {
+            for e in &entries {
+                prices::store(c, e)?;
+            }
+            Ok(entries)
+        }
+        Err(e) => {
+            if e.code == "rate_limited" {
+                prices::note_rate_limit(c, "steam")?;
+            }
+            Err(e)
+        }
+    })
+}
+
+/// CSFloat lowest buy-now listing for one exact name (USD). Reuses prices younger than 6 hours unless `force`.
+#[tauri::command]
+pub async fn price_csfloat(state: State<'_, AppState>, name: String, force: bool) -> Cmd<prices::PriceEntry> {
+    let key = csfloat_key(&state)?;
+    let cached = with_db(&state, |c| prices::latest(c, std::slice::from_ref(&name), "USD"))?;
+    if !force && prices::is_fresh(&cached, &name, "csfloat") {
+        if let Some(e) = cached.into_iter().find(|e| e.source == "csfloat") {
+            return Ok(e);
+        }
+    }
+    with_db(&state, |c| prices::check_csfloat_backoff(c))?;
+    let url = prices::listings_url(&prices::CsfQuery { market_hash_name: Some(name.clone()), limit: Some(5), ..Default::default() })?;
+    let page = prices::csfloat_get(&state.http, &url, &key).await;
+    with_db(&state, |c| {
+        let page = page.inspect_err(|e| {
+            if e.code == "rate_limited" {
+                let _ = prices::note_rate_limit(c, "csfloat");
+            }
+        })?;
+        let entry = prices::lowest_entry(&name, &page).ok_or_else(|| AppError::not_found(format!("No CSFloat listings for \"{name}\" right now")))?;
+        prices::store(c, &entry)?;
+        Ok(entry)
+    })
+}
+
+/// CSFloat buy-now listings with filters and paging (newest data, not cached).
+#[tauri::command]
+pub async fn csfloat_listings(state: State<'_, AppState>, query: prices::CsfQuery) -> Cmd<prices::CsfPage> {
+    let key = csfloat_key(&state)?;
+    with_db(&state, |c| prices::check_csfloat_backoff(c))?;
+    let url = prices::listings_url(&query)?;
+    let page = prices::csfloat_get(&state.http, &url, &key).await;
+    if let Err(e) = &page {
+        if e.code == "rate_limited" {
+            with_db(&state, |c| prices::note_rate_limit(c, "csfloat"))?;
+        }
+    }
+    page
+}
+
+/// Recent CSFloat sales for one exact name.
+#[tauri::command]
+pub async fn csfloat_sales(state: State<'_, AppState>, name: String) -> Cmd<prices::CsfPage> {
+    let key = csfloat_key(&state)?;
+    with_db(&state, |c| prices::check_csfloat_backoff(c))?;
+    let page = prices::csfloat_get(&state.http, &prices::sales_url(&name), &key).await;
+    if let Err(e) = &page {
+        if e.code == "rate_limited" {
+            with_db(&state, |c| prices::note_rate_limit(c, "csfloat"))?;
+        }
+    }
+    page
 }
