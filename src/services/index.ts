@@ -31,7 +31,7 @@ function sample<T>(data: T): Promise<ServiceResult<T>> {
 }
 
 export const steamService = {
-  /** Simulated Steam OpenID sign-in. A later phase opens the real Steam login window from Rust. */
+  /** Simulated Steam OpenID sign-in. Phase 4 opens the real Steam login page from Rust. */
   async signIn(): Promise<ServiceResult<SteamProfile>> {
     await new Promise((r) => setTimeout(r, 1100));
     return { data: sampleProfile, origin: "sample" };

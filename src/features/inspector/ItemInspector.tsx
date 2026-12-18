@@ -57,7 +57,7 @@ export function ItemInspector() {
             <div className="fact"><span className="label">StatTrak™</span><strong>{item.stattrakKills !== null ? `${item.stattrakKills.toLocaleString()} kills` : "No"}</strong></div>
             <div className="fact"><span className="label">Acquired</span><strong>{formatDate(item.acquiredAt)}</strong></div>
           </div>
-          <button className="btn" disabled title="Opening CS2 inspect links arrives with the live Steam data phase">
+          <button className="btn" disabled title="Inspect links arrive with the real inventory in Phase 4">
             <Icon name="external" />Inspect in game
           </button>
         </section>

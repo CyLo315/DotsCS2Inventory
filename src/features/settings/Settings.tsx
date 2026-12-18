@@ -65,10 +65,10 @@ export function Settings() {
             spellCheck={false}
           />
           <button className="btn btn--ghost" onClick={() => setShowKey(!showKey)}>{showKey ? "Hide" : "Show"}</button>
-          <button className="btn" disabled title="Saving arrives in a later phase">Save</button>
+          <button className="btn" disabled title="Saving arrives in Phase 3">Save</button>
         </div>
         <small className="muted">
-          Prototype: the key is not saved. In a later phase it will be stored by the Rust backend in Windows Credential Manager, never in the web view.
+          Prototype: the key is not saved. In Phase 3 it will be stored by the Rust backend in Windows Credential Manager, never in the web view.
         </small>
         <button className="link-btn" onClick={() => openExternal(CSFLOAT_URL)}>Open CSFloat <Icon name="external" size={13} /></button>
       </section>
