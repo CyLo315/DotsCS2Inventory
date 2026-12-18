@@ -6,6 +6,7 @@ import { FloatBar, ItemArt, PriceTag, RarityTag, Tag, floatSourceLabel } from ".
 import { Icon } from "../../components/Icon";
 import { wishlistService } from "../../services";
 import { openExternal } from "../../services/external";
+import { bestPrice, itemValue } from "../../services/prices";
 
 export function ItemDetailPanel({ item, onClose }: { item: InventoryItem; onClose: () => void }) {
   const navigate = useNavigate();
@@ -19,7 +20,7 @@ export function ItemDetailPanel({ item, onClose }: { item: InventoryItem; onClos
       id: `wish-${item.skin.id}-${item.wear}`,
       skin: item.skin,
       wear: item.wear,
-      targetPrice: Math.round(item.prices.csfloat.amount * 0.9),
+      targetPrice: Math.round(itemValue(item) * 0.9),
       currentPrice: item.prices.csfloat,
       alert: true,
       addedAt: new Date().toISOString(),
@@ -80,7 +81,7 @@ export function ItemDetailPanel({ item, onClose }: { item: InventoryItem; onClos
       <div className="detail__section">
         <span className="label">Prices</span>
         <div className="detail__prices">
-          <PriceTag price={item.prices.csfloat} />
+          <PriceTag price={bestPrice(item.prices)} />
           <PriceTag price={item.prices.steam} />
         </div>
       </div>

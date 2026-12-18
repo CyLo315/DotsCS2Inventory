@@ -1,10 +1,11 @@
 // Typed service layer. Screens call these functions and never touch external APIs directly.
 // In the desktop app, persistent data goes through Rust commands (SQLite, Credential Manager).
 // In a plain browser or in tests the same functions fall back to sample data and localStorage.
-// The inventory comes from Steam (inventory.ts); prices and market listings stay sample until Phase 6.
+// The inventory comes from Steam (inventory.ts); prices come from prices.ts; sample listings only in the browser preview.
 import type {
   CatalogSkin,
   CatalogStatus,
+  ItemPrices,
   CraftSlot,
   Currency,
   DiscordStatus,
@@ -13,7 +14,6 @@ import type {
   MarketFilters,
   MarketListing,
   Pick,
-  PricePoint,
   PriceSource,
   SecretName,
   SecretStatus,
@@ -25,11 +25,9 @@ import type {
   Wear,
   WishlistEntry,
 } from "./types";
-import { sampleBasePrice, sampleSkins, sampleStickers } from "../mocks/catalog";
+import { sampleSkins, sampleStickers } from "../mocks/catalog";
 import {
   sampleCsfloatListings,
-  samplePrice,
-  samplePriceHistory,
   sampleProfile,
   sampleSteamListings,
   sampleWishlist,
@@ -37,6 +35,7 @@ import {
 import { readJson, removeKey, writeJson } from "./storage";
 import { call, isTauri } from "./backend";
 import { inventoryService } from "./inventory";
+import { bestPrice, marketName, priceService } from "./prices";
 
 export { inventoryService };
 
@@ -143,9 +142,7 @@ export const catalogService = {
 
 // ---------- Prices and market (sample until Phase 6) ----------
 
-export const priceService = {
-  getPriceHistory: (key: string, current: number) => sample<PricePoint[]>(samplePriceHistory(key, current)),
-};
+export { priceService, feeService } from "./prices";
 
 export const marketService = {
   search(source: PriceSource, f: MarketFilters): Promise<ServiceResult<MarketListing[]>> {
@@ -335,15 +332,15 @@ type RustWish = {
 };
 const WISHLIST_KEY = "dots.wishlist.v1";
 
-/** Current price is still sample data until Phase 6. */
-function withSamplePrice(w: RustWish): WishlistEntry {
-  const amount = sampleBasePrice(w.skin, w.wear, false);
+/** Wishlist row with its latest stored price (CSFloat lowest listing, else Steam lowest listing). */
+function fromRustWish(w: RustWish, book: Map<string, ItemPrices>): WishlistEntry {
+  const p = book.get(marketName(w.skin, w.wear));
   return {
     id: String(w.id),
     skin: w.skin,
     wear: w.wear,
     targetPrice: w.targetCents / 100,
-    currentPrice: samplePrice(amount, "CSFloat", "lowest listing", 20),
+    currentPrice: p ? bestPrice(p) : null,
     alert: w.alert,
     addedAt: w.addedAt,
   };
@@ -354,7 +351,9 @@ const readLocalWishlist = () => readJson<WishlistEntry[]>(WISHLIST_KEY) ?? sampl
 export const wishlistService = {
   async getWishlist(): Promise<ServiceResult<WishlistEntry[]>> {
     if (!isTauri()) return sample(readLocalWishlist());
-    return { data: (await call<RustWish[]>("wishlist_list")).map(withSamplePrice), origin: "sample" };
+    const rows = await call<RustWish[]>("wishlist_list");
+    const book = await priceService.cached(rows.map((w) => marketName(w.skin, w.wear)));
+    return { data: rows.map((w) => fromRustWish(w, book)), origin: "live" };
   },
   /** Returns false if the same skin and exterior is already on the list. */
   async add(entry: WishlistEntry): Promise<boolean> {

@@ -3,6 +3,7 @@ import { WEAR_SHORT } from "../services/types";
 import { splitName } from "../services/format";
 import { ItemArt, PriceTag, StickerRow, Tag } from "./ui";
 import { Icon } from "./Icon";
+import { bestPrice } from "../services/prices";
 
 export function ItemCard({ item, selected, checkable, onClick }: { item: InventoryItem; selected?: boolean; checkable?: boolean; onClick?: () => void }) {
   const { weapon, finish } = splitName(item.skin.name);
@@ -22,7 +23,7 @@ export function ItemCard({ item, selected, checkable, onClick }: { item: Invento
       </div>
       <div className="item-card__foot">
         <span className="item-card__float">{item.float !== null ? item.float.toFixed(4) : ""}</span>
-        <PriceTag price={item.prices.csfloat} compact />
+        <PriceTag price={bestPrice(item.prices)} compact />
       </div>
       <span className="item-card__rarity" />
     </button>

@@ -9,6 +9,7 @@ import { ItemCard } from "../../components/ItemCard";
 import { Icon } from "../../components/Icon";
 import { ItemDetailPanel } from "./ItemDetailPanel";
 import { CATEGORIES, DEFAULT_FILTERS, MAX_COMPARE, applyFilters, raritiesIn, restoreFilters, toggleCompare, type InventoryFilters, type Sort } from "./filters";
+import { bestPrice, itemValue } from "../../services/prices";
 
 /** Friendly text for inventory errors from Rust. */
 function describe(e: unknown): { title: string; text: string } {
@@ -85,7 +86,7 @@ export function Inventory() {
   const activeFilters = (Object.keys(DEFAULT_FILTERS) as (keyof InventoryFilters)[]).filter((k) => k !== "view" && k !== "sort" && f[k] !== DEFAULT_FILTERS[k]).length;
 
   const selected = data.find((i) => i.assetId === selectedId) ?? null;
-  const total = items.reduce((s, i) => s + i.prices.csfloat.amount, 0);
+  const total = items.reduce((s, i) => s + itemValue(i), 0);
   const live = snap?.origin === "live";
   const desktop = isTauri();
 
@@ -237,7 +238,7 @@ export function Inventory() {
                     <td className="mono">{i.float !== null ? i.float.toFixed(6) : "—"}</td>
                     <td className="mono">{i.paintSeed ?? "—"}</td>
                     <td><StickerRow stickers={i.stickers} size={22} /></td>
-                    <td><PriceTag price={i.prices.csfloat} compact /></td>
+                    <td><PriceTag price={bestPrice(i.prices)} compact /></td>
                   </tr>
                 );
               })}
@@ -280,7 +281,7 @@ function CompareModal({ items, onClose }: { items: InventoryItem[]; onClose: () 
     },
     { label: "StatTrak™ / Souvenir", render: (i) => [i.stattrak && "StatTrak™", i.souvenir && "Souvenir"].filter(Boolean).join(", ") || "No" },
     { label: "Tradable", render: (i) => (i.tradable ? "Yes" : "Trade hold") },
-    { label: "Price", render: (i) => <PriceTag price={i.prices.csfloat} /> },
+    { label: "Price", render: (i) => <PriceTag price={bestPrice(i.prices)} /> },
   ];
   return (
     <Modal title={`Compare ${items.length} items`} onClose={onClose} wide>

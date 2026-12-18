@@ -46,7 +46,7 @@ export const WEAR_SHORT: Record<Wear, string> = {
 
 export type PriceSource = "Steam Market" | "CSFloat";
 
-export type PriceType = "lowest listing" | "median sale" | "listing" | "estimate";
+export type PriceType = "lowest listing" | "median sale" | "last sale" | "listing" | "estimate";
 
 export type Currency = "USD" | "EUR" | "GBP" | "CAD" | "AUD";
 
@@ -59,7 +59,12 @@ export type Price = {
   fetchedAt: string;
   freshness: "live" | "cached";
   isSample: boolean;
+  /** Steam 24 h sales volume, when known. */
+  volume?: number | null;
 };
+
+/** Prices known for one market hash name. */
+export type ItemPrices = { steam: Price | null; steamMedian: Price | null; csfloat: Price | null };
 
 export type AppliedSticker = { slot: number; sticker: Sticker; wear: number };
 
@@ -91,7 +96,7 @@ export type InventoryItem = {
   acquiredAt: string | null;
   tradable: boolean;
   tradableAfter: string | null;
-  prices: { steam: Price; csfloat: Price };
+  prices: ItemPrices;
 };
 
 /** Item as returned by the Rust inventory commands. */
@@ -196,7 +201,7 @@ export type WishlistEntry = {
   skin: CatalogSkin;
   wear: Wear;
   targetPrice: number;
-  currentPrice: Price;
+  currentPrice: Price | null;
   alert: boolean;
   addedAt: string;
 };

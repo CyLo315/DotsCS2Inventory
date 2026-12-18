@@ -9,7 +9,7 @@ const item = (over: Partial<InventoryItem> & { name?: string; category?: Invento
   ...over,
   skin: { ...base.skin, name: over.name ?? base.skin.name, category: over.category ?? base.skin.category, rarity: { name: over.rarity ?? "Covert", color: "#eb4b4b" } },
   marketHashName: over.marketHashName ?? over.name ?? base.marketHashName,
-  prices: { ...base.prices, csfloat: { ...base.prices.csfloat, amount: over.price ?? 1 } },
+  prices: { ...base.prices, csfloat: { ...base.prices.csfloat!, amount: over.price ?? 1 } },
 });
 
 const items = [

@@ -84,6 +84,7 @@ function buildInventory(): InventoryItem[] {
       tradable: !tradableAfter,
       tradableAfter,
       prices: {
+        steamMedian: null,
         steam: samplePrice(base * rng.range(1.05, 1.2), "Steam Market", "lowest listing", rng.int(8, 90)),
         csfloat: samplePrice(base * rng.range(0.86, 0.98), "CSFloat", "lowest listing", rng.int(1, 40)),
       },

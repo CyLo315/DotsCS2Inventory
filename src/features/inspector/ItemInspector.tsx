@@ -1,28 +1,44 @@
+import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import { inventoryService, priceService } from "../../services";
 import { useService } from "../../services/useService";
-import { formatMoney, splitName } from "../../services/format";
-import { Empty, FloatBar, ItemArt, Loading, PageHeader, PriceTag, RarityTag, SampleBadge, Sparkline, Tag, floatSourceLabel } from "../../components/ui";
+import { formatDate, formatMoney, splitName } from "../../services/format";
+import { Empty, FloatBar, ItemArt, Loading, PageHeader, RarityTag, SampleBadge, Sparkline, Tag, floatSourceLabel } from "../../components/ui";
+import { ItemPrices } from "../../components/ItemPrices";
+import { BackendError } from "../../services/backend";
+import type { CsfPage } from "../../services/prices";
+import type { ItemPrices as Prices } from "../../services/types";
 import { Icon } from "../../components/Icon";
 import { openExternal } from "../../services/external";
+import { itemValue } from "../../services/prices";
 
 export function ItemInspector() {
   const { assetId } = useParams();
   const navigate = useNavigate();
   const inv = useService(() => inventoryService.getInventory(), []);
-  const item = inv.data?.find((i) => i.assetId === assetId) ?? [...(inv.data ?? [])].sort((a, b) => b.prices.csfloat.amount - a.prices.csfloat.amount)[0];
-  const history = useService(
-    () => priceService.getPriceHistory(item?.assetId ?? "none", item?.prices.csfloat.amount ?? 0),
-    [item?.assetId],
-  );
+  const item = inv.data?.find((i) => i.assetId === assetId) ?? [...(inv.data ?? [])].sort((a, b) => itemValue(b) - itemValue(a))[0];
   const live = inv.origin === "live";
+  const [prices, setPrices] = useState<Prices | null>(null);
+  const [sales, setSales] = useState<{ page: CsfPage | null; error: { code: string; message: string } | null; loading: boolean }>({ page: null, error: null, loading: false });
+
+  useEffect(() => {
+    setPrices(item?.prices ?? null);
+    if (!item || !live) return;
+    setSales({ page: null, error: null, loading: true });
+    priceService
+      .csfloatSales(item.marketHashName)
+      .then((page) => setSales({ page, error: null, loading: false }))
+      .catch((e) => setSales({ page: null, error: { code: e instanceof BackendError ? e.code : "unknown", message: (e as Error).message }, loading: false }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [item?.assetId, live]);
 
   if (inv.loading) return <div className="page"><PageHeader title="Item Inspector" /><Loading /></div>;
   if (!item) return <div className="page"><PageHeader title="Item Inspector" sample={false} /><Empty title="No items to inspect" hint={inv.error ?? "Your inventory is empty or not loaded yet."} /></div>;
 
   const n = splitName(item.skin.name);
-  const pts = history.data?.map((p) => p.amount) ?? [];
-  const change = pts.length > 1 ? (pts[pts.length - 1] - pts[0]) / pts[0] : 0;
+  const samplePts = live ? [] : priceService.sampleHistory(item.assetId, itemValue(item)).map((p) => p.amount);
+  const sold = [...(sales.page?.listings ?? [])].filter((l) => l.soldAt).sort((a, b) => (a.soldAt ?? "").localeCompare(b.soldAt ?? ""));
+  const salePts = sold.map((l) => l.priceCents / 100);
   const isSkin = item.wear !== null;
 
   return (
@@ -81,26 +97,49 @@ export function ItemInspector() {
         </section>
 
         <section className="panel inspector__prices">
-          <div className="panel__head"><h2>Prices</h2><SampleBadge /></div>
-          <PriceTag price={item.prices.csfloat} />
-          <PriceTag price={item.prices.steam} />
+          <div className="panel__head"><h2>Prices</h2>{!live && <SampleBadge />}</div>
+          <ItemPrices name={item.marketHashName} prices={prices ?? item.prices} onUpdated={(p) => { setPrices(p); inventoryService.reloadPrices().catch(() => {}); }} />
         </section>
 
         <section className="panel inspector__history">
           <div className="panel__head">
-            <h2>30-day price history</h2>
-            <span className={`delta ${change >= 0 ? "is-up" : "is-down"}`}>{change >= 0 ? "+" : ""}{(change * 100).toFixed(1)}%</span>
+            <h2>{live ? "Recent CSFloat sales" : "30-day price history"}</h2>
+            {live ? <span className="muted">USD · source CSFloat</span> : <SampleBadge />}
           </div>
-          {history.loading ? <Loading /> : <Sparkline points={pts} height={140} width={720} />}
-          <div className="history-axis">
-            <span>{history.data?.[0]?.date}</span>
-            <span className="muted">CSFloat lowest listing · USD · sample history</span>
-            <span>{history.data?.[history.data.length - 1]?.date}</span>
-          </div>
-          <div className="history-range">
-            <span>Low {formatMoney(Math.min(...(pts.length ? pts : [0])))}</span>
-            <span>High {formatMoney(Math.max(...(pts.length ? pts : [0])))}</span>
-          </div>
+          {!live ? (
+            <Sparkline points={samplePts} height={140} width={720} />
+          ) : sales.loading ? (
+            <Loading label="Loading CSFloat sales…" />
+          ) : sales.error ? (
+            <div className="notice">
+              <Icon name="info" size={16} />
+              <div>
+                <strong>{sales.error.code === "csfloat_key_missing" ? "Add your CSFloat API key to see recent sales" : "CSFloat sales are not available"}</strong>
+                <span>{sales.error.message}</span>
+              </div>
+              {sales.error.code === "csfloat_key_missing" && <button className="btn" onClick={() => navigate("/settings")}>Open Settings</button>}
+            </div>
+          ) : sold.length === 0 ? (
+            <p className="muted">No recent CSFloat sales for this exact item.</p>
+          ) : (
+            <>
+              <Sparkline points={salePts} height={120} width={720} />
+              <div className="history-range">
+                <span>{sold.length} sales · {formatDate(sold[0].soldAt!)} to {formatDate(sold[sold.length - 1].soldAt!)}</span>
+                <span>Low {formatMoney(Math.min(...salePts))} · High {formatMoney(Math.max(...salePts))} USD</span>
+              </div>
+              <ul className="sales-list">
+                {[...sold].reverse().slice(0, 8).map((s) => (
+                  <li key={s.id}>
+                    <span className="mono">{formatMoney(s.priceCents / 100)} USD</span>
+                    <span className="muted">{s.float !== null ? `Float ${s.float.toFixed(5)}` : ""}</span>
+                    <span className="muted">{formatDate(s.soldAt!)}</span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          <small className="muted">Steam price history needs a logged-in Steam session, which this app never uses, so only CSFloat sales are shown.</small>
         </section>
 
         <section className="panel inspector__stickers">

@@ -66,7 +66,10 @@ export function Tag({ children, tone = "neutral" }: { children: ReactNode; tone?
 }
 
 /** Price with its source, type, currency, age and freshness always visible. */
-export function PriceTag({ price, compact = false }: { price: Price; compact?: boolean }) {
+export function PriceTag({ price, compact = false, missing = "No price yet" }: { price: Price | null; compact?: boolean; missing?: string }) {
+  if (!price) {
+    return <span className={`price price--none ${compact ? "price--compact" : ""}`} title="No market price loaded for this item yet">{missing}</span>;
+  }
   if (compact) {
     return (
       <span className="price price--compact" title={priceTooltip(price)}>

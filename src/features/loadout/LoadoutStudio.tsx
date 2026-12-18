@@ -7,6 +7,7 @@ import { ItemArt, Loading, Modal, PageHeader, PriceTag, SampleBadge, Segmented, 
 import { Icon } from "../../components/Icon";
 import { ALL_SLOTS, GROUPS, SLOTS, itemFits, skinFits, type Side, type Slot } from "./slots";
 import { compareLoadouts, resolvePick, summarize, type Resolved } from "./budget";
+import { bestPrice, itemValue } from "../../services/prices";
 
 type NameDialog = { mode: "new" | "rename" | "duplicate"; value: string } | null;
 
@@ -38,7 +39,7 @@ export function LoadoutStudio() {
     if (!loadout || loadout.initialized || !inv.data || !cat.data) return;
     const auto: Record<string, Pick> = {};
     for (const s of ALL_SLOTS) {
-      const best = inv.data.filter((i) => itemFits(s, i)).sort((a, b) => b.prices.csfloat.amount - a.prices.csfloat.amount)[0];
+      const best = inv.data.filter((i) => itemFits(s, i)).sort((a, b) => itemValue(b) - itemValue(a))[0];
       if (best) auto[s.id] = { kind: "owned", assetId: best.assetId };
     }
     loadoutService.replace(loadout.id, auto).then(setLoadout).then(reloadList).catch(report);
@@ -298,7 +299,7 @@ function SlotPicker({
             <ItemArt src={i.skin.image} alt={i.skin.name} rarity={i.skin.rarity} size="sm" />
             <span>{i.marketHashName || i.skin.name}</span>
             <small>{i.float !== null ? `Float ${i.float.toFixed(4)}` : i.wear ?? ""}</small>
-            <PriceTag price={i.prices.csfloat} compact />
+            <PriceTag price={bestPrice(i.prices)} compact />
           </button>
         ))}
       </div>

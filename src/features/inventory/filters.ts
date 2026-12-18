@@ -1,5 +1,6 @@
 // Inventory filtering and sorting (pure; saved filter state is restored from settings).
 import type { Category, InventoryItem, Wear } from "../../services/types";
+import { itemValue } from "../../services/prices";
 
 export type Sort = "value-desc" | "value-asc" | "float-asc" | "float-desc" | "rarity" | "category" | "name";
 
@@ -70,8 +71,8 @@ export function applyFilters(items: InventoryItem[], f: InventoryFilters): Inven
   );
   const byName = (a: InventoryItem, b: InventoryItem) => a.skin.name.localeCompare(b.skin.name);
   const cmp: Record<Sort, (a: InventoryItem, b: InventoryItem) => number> = {
-    "value-desc": (a, b) => b.prices.csfloat.amount - a.prices.csfloat.amount,
-    "value-asc": (a, b) => a.prices.csfloat.amount - b.prices.csfloat.amount,
+    "value-desc": (a, b) => itemValue(b) - itemValue(a),
+    "value-asc": (a, b) => itemValue(a) - itemValue(b),
     // Items without a float go last in both directions.
     "float-asc": (a, b) => (a.float ?? 2) - (b.float ?? 2),
     "float-desc": (a, b) => (b.float ?? -1) - (a.float ?? -1),

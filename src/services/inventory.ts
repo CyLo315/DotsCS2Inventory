@@ -1,10 +1,9 @@
-// Inventory from Steam (via Rust, cached in SQLite). Prices stay sample data until Phase 6.
+// Inventory from Steam (via Rust, cached in SQLite), with real prices from the local price cache.
 import type { AppliedSticker, CatalogSkin, Category, InventoryItem, InventorySnapshot, ServiceResult, SteamItem, Wear } from "./types";
 import { WEARS } from "./types";
-import { sampleBasePrice } from "../mocks/catalog";
-import { sampleInventory, samplePrice } from "../mocks/sampleData";
-import { hashString } from "../mocks/random";
+import { sampleInventory } from "../mocks/sampleData";
 import { call, isTauri } from "./backend";
+import { EMPTY_PRICES, priceService } from "./prices";
 
 type RustInventory = { steamid64: string; fetchedAt: string; totalCount: number; items: SteamItem[] };
 
@@ -45,12 +44,10 @@ function skinFor(s: SteamItem): CatalogSkin {
   };
 }
 
-/** Maps a Steam item from Rust into the shape the screens use. Prices are sample, deterministic per asset. */
+/** Maps a Steam item from Rust into the shape the screens use. Prices are attached separately from the cache. */
 export function toInventoryItem(s: SteamItem): InventoryItem {
   const skin = skinFor(s);
   const wear = (WEARS as string[]).includes(s.exterior ?? "") ? (s.exterior as Wear) : null;
-  const base = sampleBasePrice(skin, wear ?? "Field-Tested", s.stattrak);
-  const jitter = (hashString(s.assetId) % 1000) / 1000;
   const stickers: AppliedSticker[] = s.stickers.map((st, slot) => ({
     slot,
     wear: 0,
@@ -84,19 +81,20 @@ export function toInventoryItem(s: SteamItem): InventoryItem {
     acquiredAt: null,
     tradable: s.tradable,
     tradableAfter: null,
-    prices: {
-      steam: samplePrice(base * (1.05 + jitter * 0.15), "Steam Market", "lowest listing", 30),
-      csfloat: samplePrice(base * (0.86 + jitter * 0.12), "CSFloat", "lowest listing", 15),
-    },
+    prices: { ...EMPTY_PRICES },
   };
 }
 
-const toSnapshot = (r: RustInventory): InventorySnapshot => ({
-  items: r.items.map(toInventoryItem),
-  origin: "live",
-  fetchedAt: r.fetchedAt,
-  totalCount: r.totalCount,
-});
+/** Builds a snapshot and attaches the latest stored prices (no network). */
+async function toSnapshot(r: RustInventory): Promise<InventorySnapshot> {
+  const items = r.items.map(toInventoryItem);
+  return { items: await withCachedPrices(items), origin: "live", fetchedAt: r.fetchedAt, totalCount: r.totalCount };
+}
+
+export async function withCachedPrices(items: InventoryItem[]): Promise<InventoryItem[]> {
+  const book = await priceService.cached(items.map((i) => i.marketHashName));
+  return items.map((i) => ({ ...i, prices: book.get(i.marketHashName) ?? { ...EMPTY_PRICES } }));
+}
 
 // One shared load so every screen sees the same snapshot without extra Steam requests.
 let current: Promise<InventorySnapshot> | null = null;
@@ -124,9 +122,17 @@ export const inventoryService = {
   /** Loads fresh data from Steam. Fails with code "too_soon" inside the 5-minute window. */
   async refresh(): Promise<InventorySnapshot> {
     if (!isTauri()) return inventoryService.snapshot();
-    const fresh = toSnapshot(await call<RustInventory>("inventory_refresh"));
+    const fresh = await toSnapshot(await call<RustInventory>("inventory_refresh"));
     current = Promise.resolve(fresh);
     return fresh;
+  },
+  /** Re-reads stored prices into the current snapshot (after a price update). */
+  async reloadPrices(): Promise<InventorySnapshot> {
+    const s = await inventoryService.snapshot();
+    if (s.origin !== "live") return s;
+    const next = { ...s, items: await withCachedPrices(s.items) };
+    current = Promise.resolve(next);
+    return next;
   },
   /** Forgets the in-memory snapshot (after sign-in or sign-out). */
   reset() {

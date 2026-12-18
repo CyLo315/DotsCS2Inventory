@@ -2,40 +2,48 @@ import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { inventoryService } from "../../services";
 import { useService } from "../../services/useService";
-import { formatMoney, splitName } from "../../services/format";
+import { formatMoney, splitName, timeAgo } from "../../services/format";
 import { samplePriceHistory } from "../../mocks/sampleData";
 import { ItemArt, Loading, PageHeader, PriceTag, Sparkline } from "../../components/ui";
 import { Icon } from "../../components/Icon";
 import { useSession } from "../../app/session";
 import { openExternal } from "../../services/external";
 import { DISCORD_INVITE_URL } from "../../config/links";
+import { bestPrice, itemValue } from "../../services/prices";
 
 export function Dashboard() {
-  const { data: items, loading, error } = useService(() => inventoryService.getInventory(), []);
+  const { data: items, origin, loading, error } = useService(() => inventoryService.getInventory(), []);
+  const sample = origin === "sample";
   const { profile, discordJoined, discord, setDiscord } = useSession();
   const navigate = useNavigate();
 
   const stats = useMemo(() => {
     if (!items) return null;
-    const total = items.reduce((s, i) => s + i.prices.csfloat.amount, 0);
-    const steamTotal = items.reduce((s, i) => s + i.prices.steam.amount, 0);
-    const top = [...items].sort((a, b) => b.prices.csfloat.amount - a.prices.csfloat.amount).slice(0, 5);
+    const total = items.reduce((s, i) => s + itemValue(i), 0);
+    const steamTotal = items.reduce((s, i) => s + (i.prices.steam?.amount ?? 0), 0);
+    const csfloatTotal = items.reduce((s, i) => s + (i.prices.csfloat?.amount ?? 0), 0);
+    const priced = items.filter((i) => bestPrice(i.prices)).length;
+    const steamPriced = items.filter((i) => i.prices.steam).length;
+    const csfloatPriced = items.filter((i) => i.prices.csfloat).length;
+    const times = items.flatMap((i) => [i.prices.steam?.fetchedAt, i.prices.csfloat?.fetchedAt]).filter((x): x is string => !!x).sort();
+    const lastUpdate = times[times.length - 1] ?? null;
+    const top = [...items].sort((a, b) => itemValue(b) - itemValue(a)).slice(0, 5);
     const byRarity = new Map<string, { color: string; count: number }>();
     for (const i of items) {
       const r = byRarity.get(i.skin.rarity.name) ?? { color: i.skin.rarity.color, count: 0 };
       r.count++;
       byRarity.set(i.skin.rarity.name, r);
     }
-    const movers = items.slice(0, 12).map((i) => {
-      const h = samplePriceHistory(i.assetId, i.prices.csfloat.amount, 7);
-      return { item: i, change: (h[h.length - 1].amount - h[0].amount) / h[0].amount };
-    }).sort((a, b) => Math.abs(b.change) - Math.abs(a.change)).slice(0, 4);
     return {
       total,
       steamTotal,
+      csfloatTotal,
+      priced,
+      steamPriced,
+      csfloatPriced,
+      lastUpdate,
       top,
       byRarity: [...byRarity.entries()].sort((a, b) => b[1].count - a[1].count),
-      movers,
       history: samplePriceHistory("portfolio", total, 30).map((p) => p.amount),
       holds: items.filter((i) => !i.tradable).length,
     };
@@ -43,7 +51,7 @@ export function Dashboard() {
 
   return (
     <div className="page">
-      <PageHeader title={`Welcome back${profile ? `, ${profile.personaName.replace(" (sample)", "")}` : ""}`} subtitle="Overview of your inventory value and recent price movement." />
+      <PageHeader sample={sample} title={`Welcome back${profile ? `, ${profile.personaName.replace(" (sample)", "")}` : ""}`} subtitle="Overview of your inventory and its market value." />
       {discord === "later" && (
         <section className="discord-banner">
           <div className="discord-card__icon"><Icon name="chat" size={22} /></div>
@@ -71,10 +79,19 @@ export function Dashboard() {
         <>
           <section className="dash-hero">
             <div className="dash-hero__value">
-              <span className="label">Inventory value · sample CSFloat prices</span>
-              <strong>{formatMoney(stats.total)}</strong>
-              <span className="muted">Steam Market lowest listings: {formatMoney(stats.steamTotal)} · sample prices, USD</span>
-              <Sparkline points={stats.history} height={110} width={640} />
+              <span className="label">Inventory value · CSFloat lowest listing, else Steam lowest listing</span>
+              <strong>{formatMoney(stats.total)} {bestPrice(stats.top[0]?.prices ?? { steam: null, steamMedian: null, csfloat: null })?.currency ?? "USD"}</strong>
+              <span className="muted">
+                {stats.priced} of {items.length} items priced · Steam lowest listings {formatMoney(stats.steamTotal)} · CSFloat lowest listings {formatMoney(stats.csfloatTotal)} USD
+                {stats.lastUpdate ? ` · updated ${timeAgo(stats.lastUpdate)}` : ""}
+              </span>
+              {sample ? (
+                <Sparkline points={stats.history} height={110} width={640} />
+              ) : (
+                stats.priced < items.length && (
+                  <button className="btn" onClick={() => navigate("/inventory")}><Icon name="refresh" size={15} />Load missing prices in Inventory</button>
+                )
+              )}
             </div>
             <div className="dash-hero__stats">
               <div className="stat"><span className="label">Items</span><strong>{items.length}</strong></div>
@@ -98,7 +115,7 @@ export function Dashboard() {
                       <span className="top-row__rank">{idx + 1}</span>
                       <ItemArt src={i.skin.image} alt={i.skin.name} rarity={i.skin.rarity} size="sm" />
                       <span className="top-row__name"><strong>{n.weapon}</strong><small>{n.finish} · {i.wear}</small></span>
-                      <PriceTag price={i.prices.csfloat} compact />
+                      <PriceTag price={bestPrice(i.prices)} compact />
                     </button>
                   );
                 })}
@@ -120,16 +137,13 @@ export function Dashboard() {
             </section>
 
             <section className="panel">
-              <div className="panel__head"><h2>7-day movers</h2></div>
-              <div className="movers">
-                {stats.movers.map(({ item, change }) => (
-                  <button key={item.assetId} className="mover" onClick={() => navigate(`/inspect/${item.assetId}`)}>
-                    <ItemArt src={item.skin.image} alt={item.skin.name} rarity={item.skin.rarity} size="sm" />
-                    <span className="mover__name">{item.skin.name}</span>
-                    <span className={`delta ${change >= 0 ? "is-up" : "is-down"}`}>{change >= 0 ? "+" : ""}{(change * 100).toFixed(1)}%</span>
-                  </button>
-                ))}
-              </div>
+              <div className="panel__head"><h2>Price sources</h2></div>
+              <ul className="rarity-legend">
+                <li>Steam Market (lowest listing)<b>{stats.steamPriced} items</b></li>
+                <li>CSFloat (lowest listing)<b>{stats.csfloatPriced} items</b></li>
+                <li>No price yet<b>{items.length - stats.priced} items</b></li>
+              </ul>
+              <p className="muted dash-note">Price history on Steam needs a logged-in session, which this app never uses. Recent CSFloat sales appear in the Item Inspector.</p>
             </section>
 
             <section className="panel quick">

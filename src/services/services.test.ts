@@ -165,13 +165,16 @@ describe("desktop app (Tauri commands)", () => {
     expect(invoke).toHaveBeenLastCalledWith("loadout_set_slot_budget", { loadoutId: 3, slotId: "ct-r1", budgetCents: null });
   });
 
-  it("stores wishlist targets in cents and attaches a sample price", async () => {
+  it("stores wishlist targets in cents and attaches the stored real price", async () => {
     invoke.mockResolvedValueOnce(true);
     await wishlistService.add(wish("x"));
     expect(invoke).toHaveBeenCalledWith("wishlist_add", { item: expect.objectContaining({ catalogId: ak.id, targetCents: 2550, wear: "Field-Tested" }) });
-    invoke.mockResolvedValueOnce([{ id: 7, catalogId: ak.id, wear: "Field-Tested", skin: ak, targetCents: 2550, floatMin: null, floatMax: null, paintSeed: null, alert: true, addedAt: "x" }]);
+    invoke
+      .mockResolvedValueOnce([{ id: 7, catalogId: ak.id, wear: "Field-Tested", skin: ak, targetCents: 2550, floatMin: null, floatMax: null, paintSeed: null, alert: true, addedAt: "x" }])
+      .mockResolvedValueOnce([{ marketHashName: "AK-47 | Redline (Field-Tested)", source: "steam", priceType: "lowest listing", currency: "USD", amountCents: 2831, retrievedAt: "2026-12-18T18:00:00Z", volume: 84 }]);
     const [entry] = (await wishlistService.getWishlist()).data;
+    expect(invoke).toHaveBeenLastCalledWith("prices_cached", { names: ["AK-47 | Redline (Field-Tested)"] });
     expect(entry).toMatchObject({ id: "7", targetPrice: 25.5 });
-    expect(entry.currentPrice.isSample).toBe(true);
+    expect(entry.currentPrice).toMatchObject({ amount: 28.31, source: "Steam Market", isSample: false });
   });
 });

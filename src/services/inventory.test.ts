@@ -69,10 +69,8 @@ describe("toInventoryItem", () => {
     expect(knife.skin.category).toBe("Knives");
   });
 
-  it("never shows sample prices as real", () => {
-    const i = toInventoryItem(steamItem());
-    expect(i.prices.steam.isSample && i.prices.csfloat.isSample).toBe(true);
-    expect(toInventoryItem(steamItem()).prices.csfloat.amount).toBe(i.prices.csfloat.amount);
+  it("starts without prices instead of inventing them", () => {
+    expect(toInventoryItem(steamItem()).prices).toEqual({ steam: null, steamMedian: null, csfloat: null });
   });
 
   it("strips quality and exterior from names", () => {
@@ -91,13 +89,21 @@ describe("inventoryService", () => {
 
   it("uses the cache, then loads from Steam only when nothing is cached", async () => {
     tauriWindow.__TAURI_INTERNALS__ = {};
-    invoke.mockResolvedValueOnce(null).mockResolvedValueOnce({ steamid64: "76561190000000001", fetchedAt: "2026-12-18T18:00:00Z", totalCount: 1, items: [steamItem()] });
+    invoke
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce({ steamid64: "76561190000000001", fetchedAt: "2026-12-18T18:00:00Z", totalCount: 1, items: [steamItem()] })
+      .mockResolvedValueOnce([
+        { marketHashName: "StatTrak™ AK-47 | Redline (Field-Tested)", source: "steam", priceType: "lowest listing", currency: "USD", amountCents: 2831, retrievedAt: "2026-12-18T18:00:00Z", volume: 84 },
+        { marketHashName: "StatTrak™ AK-47 | Redline (Field-Tested)", source: "csfloat", priceType: "lowest listing", currency: "USD", amountCents: 2500, retrievedAt: "2026-12-18T18:00:00Z", volume: null },
+      ]);
     const s = await inventoryService.snapshot();
-    expect(invoke.mock.calls.map((c) => c[0])).toEqual(["inventory_get", "inventory_refresh"]);
+    expect(invoke.mock.calls.map((c) => c[0])).toEqual(["inventory_get", "inventory_refresh", "prices_cached"]);
     expect(s).toMatchObject({ origin: "live", totalCount: 1, fetchedAt: "2026-12-18T18:00:00Z" });
+    expect(s.items[0].prices.steam).toMatchObject({ amount: 28.31, source: "Steam Market", isSample: false, volume: 84 });
+    expect(s.items[0].prices.csfloat).toMatchObject({ amount: 25, source: "CSFloat", currency: "USD" });
     // A second screen reuses the same snapshot.
     await inventoryService.getInventory();
-    expect(invoke).toHaveBeenCalledTimes(2);
+    expect(invoke).toHaveBeenCalledTimes(3);
   });
 
   it("passes Rust error codes through, e.g. a private inventory", async () => {
@@ -107,7 +113,7 @@ describe("inventoryService", () => {
     expect(err).toBeInstanceOf(BackendError);
     expect(err.code).toBe("inventory_private");
     // A failed load is not cached; the next call tries again.
-    invoke.mockResolvedValueOnce({ steamid64: "x", fetchedAt: "t", totalCount: 0, items: [] });
+    invoke.mockResolvedValueOnce({ steamid64: "x", fetchedAt: "t", totalCount: 0, items: [] }).mockResolvedValueOnce([]);
     expect((await inventoryService.snapshot()).items).toEqual([]);
   });
 });
