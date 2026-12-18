@@ -1,0 +1,46 @@
+# Changelog
+
+All notable changes to DotsCS2Inventory. Versions follow [Semantic Versioning](https://semver.org/).
+
+## [1.0.0] – 2026-12-18
+
+First production release for Windows 10/11 x64.
+
+### Added
+- **Release packaging:** version 1.0.0, app icon (graphite tile, amber dots), branded NSIS installer (per-user, no admin) and MSI installer (per-machine), both unsigned. Instructions for the SmartScreen "More info → Run anyway" step.
+- **About page:** version, data sources, "not affiliated with Valve" notice, privacy note, Discord link.
+- **Docs:** user guide (`docs/USER_GUIDE.md`), final README with architecture and dependencies, this changelog.
+
+### Changed
+- Removed the unused Vite template files. Dev-only `?demo` shortcuts are confirmed absent from the release bundle (compiled out), as are source maps and debug ports.
+
+## Phase 8 – Alerts, valuation, test pass
+- Wishlist price alerts with Windows notifications on a schedule (15 min – 12 h), close-to-tray with Open/Quit menu, test notification.
+- Float range and paint seed requirements per wishlist item (checked through CSFloat).
+- Price history from Dots's own snapshots (newest 200 per item and source), with a sparkline on the Wishlist.
+- Valuation page: value per price source, after-fee estimates, category and knife/glove totals, loadout costs against budgets, planned purchases, Steam vs CSFloat per item.
+- Item Inspector: paint index, collection, sticker wear, exterior labels, all price sources, "Inspect in CS2".
+- Readable network errors when offline; release test pass ([docs/TEST_REPORT.md](docs/TEST_REPORT.md)).
+
+## Phase 7 – Skin Workshop and matching engine
+- Colour palettes of skin images (CIELAB k-means, cached), Match Finder with Match/Contrast modes, explained 0–100 scores and budgets.
+- Skin Workshop: five sticker slots, approximate positions, scrape preview, real sticker costs, saved crafts and comparison.
+
+## Phase 6 – Real market prices
+- Steam Community Market price overview (lowest, median, volume) with queueing, 6 h reuse and back-off on rate limits.
+- CSFloat listings, lowest prices and recent sales with the user's key; configurable selling fees.
+- Prices shown with an explicit currency and source everywhere.
+
+## Phase 5 – Inventory management and Loadout Studio
+- Inventory filters, sorting and compare (2–4 items).
+- Multiple loadouts with CS2 slot rules, per-slot and total budgets, compare.
+
+## Phase 4 – Steam sign-in and inventory
+- Steam OpenID sign-in, public inventory with float and pattern from asset properties, inspect-link decoder for stickers and wear.
+- Clear messages for private inventories and Steam rate limits.
+
+## Phase 3 – Foundation
+- SQLite with versioned migrations, Windows Credential Manager for API keys, typed commands, rate-limited HTTP client, item catalogue sync, installer.
+
+## Phase 2 – Design and prototype
+- Clickable prototype of all screens with sample data and the graphite/amber design system.

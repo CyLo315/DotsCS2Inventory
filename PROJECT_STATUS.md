@@ -1,10 +1,20 @@
 # Project status
 
-**Current phase:** 8 – Alerts, valuation and release test pass (complete). CSFloat live check still pending the owner's API key.
+**Current phase:** 9 – Windows release 1.0.0 (complete). CSFloat live check still pending the owner's API key.
 **Last updated:** 2026-12-18
 **Plan:** https://claude.ai/artifact/MdG7kQgTLXNAfpHtesW62t
 
 ## Done
+
+### Phase 9 – Windows release 1.0.0
+- **Version 1.0.0** in `package.json`, `Cargo.toml` and `tauri.conf.json`; the About page and the installed exe report 1.0.0.
+- **Branding:** app icon (graphite tile, two amber dots, from `src-tauri/icons/source/app-icon.svg`), NSIS header/sidebar and WiX banner/dialog artwork (`make-installer-art.ps1`), publisher "Dots", description and copyright in the exe and the uninstall entry.
+- **Installers (unsigned):** NSIS `DotsCS2Inventory_1.0.0_x64-setup.exe` (3.76 MiB, per-user, no admin) and MSI `DotsCS2Inventory_1.0.0_x64_en-US.msi` (5.41 MiB, per-machine, needs admin). SmartScreen "More info → Run anyway" documented in the README and user guide. Copies and `SHA256SUMS.txt` in `release\` (git-ignored).
+- **Release hardening:** the release web bundle contains no `?demo` code, dev-server URL, source maps or `console.log`; no debug port in the exe; production CSP unchanged (IPC and image CDNs only); DevTools are off in release builds. The unused Vite template files are removed. The opener allow-list adds the CSGO-API GitHub page for the About page.
+- **About page:** version, data schema, catalogue date, data sources, "not affiliated with Valve", privacy note (what is stored where, what leaves the PC, how to remove data), Discord link.
+- **Docs:** `docs/USER_GUIDE.md`, final `README.md` (install, architecture, dependencies, build), `CHANGELOG.md`.
+- **Clean install test:** uninstalled 0.1.0 (data kept), installed the 1.0.0 setup.exe, sign-in, loadout and inventory came back; all 11 pages opened without errors. Details in [docs/TEST_REPORT.md](docs/TEST_REPORT.md).
+
 
 ### Phase 8 – Alerts, valuation, Inspector polish, test pass
 - **Wishlist alerts:** each wishlist item can have an alert, a target price and optional float range / paint seed. A scheduler checks alert items 30 s after start and then every 15 min – 12 h (Settings, default 60 min) while the app is open or hidden in the tray. Prices older than 55 min are fetched again; float/seed requirements are checked against CSFloat listings (only with a saved key). A hit sends a Windows notification and is not repeated for the same price within 12 h unless the price drops further (`last_alert_at`, `last_alert_cents`, migration 0006).
@@ -80,22 +90,21 @@
 ### Phase 2 – Design and prototype
 - Clickable UI for onboarding and all sections, design system, sample data with SAMPLE DATA badges. See `docs/screenshots/0*.png`.
 
-## Not done yet
+## Known limitations (1.0.0)
 
-- CSFloat live verification needs the owner's API key (Settings → CSFloat API key).
-- Wishlist alerts run only while the app is open or in the tray (no Windows service or scheduled task when it is quit).
-- Float/seed wishlist requirements need a CSFloat key; without one those items report an error in the alert check.
+- **CSFloat not tested live.** The code paths (listings, lowest price, sales, float/seed alert requirements) are covered by unit tests on recorded responses, but no real key has been used yet. Without a key the app shows Steam prices only and says so.
+- **2D only.** Item previews and sticker positions in the Skin Workshop are 2D images; sticker positions are approximate. "Inspect in CS2" opens the real 3D view in the game.
+- **Steam price history is unavailable.** Steam's history endpoint needs a logged-in Steam session, which Dots never has. Price charts use Dots's own saved snapshots instead, so they start empty and grow as prices are updated.
+- **Steam market search** has not worked since Steam's 23 Nov 2026 rebuild; Market Explorer searches the item catalogue and asks Steam for prices item by item (one every 3 s).
+- **Unsigned installers.** Windows SmartScreen warns on first run ("More info → Run anyway").
+- **MSI not install-tested.** It builds cleanly and was validated with an administrative extract (version 1.0.0, per-machine), but a real MSI install needs admin rights and was not run. Install only one of the two installers: the MSI (Program Files) and the setup.exe (per-user) would be two separate copies.
+- **Alerts need the app running** (open or in the tray); there is no Windows service or scheduled task when it is quit.
 - Agents: only owned agents can be equipped (the item catalogue has no agent list yet).
 - Acquisition dates and trade-hold end dates are not in the public inventory API, so they are not shown.
 - One wishlist in the UI; the schema supports several.
-- App commands are not yet restricted per window with an app permission manifest (all registered commands are callable from the main window).
-
-## Known issues
-
-- On the very first launch the catalogue downloads in the background (about 25 MB); until it finishes, the Loadout picker and Workshop show the bundled sample subset. Settings shows "Downloading…" meanwhile.
-- Windows SmartScreen will warn on install because the installer is unsigned.
-- Very long project paths (~250 characters) make the MSVC linker fail with LNK1104; keep the repo in a short path.
-- Sticker positions in the Skin Workshop are approximate.
+- All registered commands are callable from the main window (there is only one window); no per-window permission manifest.
+- First launch downloads the item catalogue (about 25 MB) in the background; until then the Loadout picker and Workshop show a bundled sample subset.
+- Very long project paths (~250 characters) make the MSVC linker fail with LNK1104 when building from source.
 
 ## Decisions
 
@@ -110,4 +119,5 @@
 
 1. Owner saves a CSFloat API key in Settings so CSFloat prices, listings and sales can be checked live.
 2. Owner tries the Match Finder with their own taste so the weights can be tuned.
-3. Optional: code-sign the installer to avoid the SmartScreen warning; restrict commands per window with an app permission manifest.
+3. Optional: code-sign the installers to remove the SmartScreen warning.
+4. Optional: test the MSI on a PC where admin rights are fine.

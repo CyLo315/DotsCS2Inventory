@@ -12,6 +12,7 @@ import { Wishlist } from "../features/wishlist/Wishlist";
 import { MatchFinder } from "../features/match/MatchFinder";
 import { Valuation } from "../features/valuation/Valuation";
 import { Settings } from "../features/settings/Settings";
+import { About } from "../features/about/About";
 
 /** The main app stays locked until Steam sign-in and the Discord step are done. */
 function RequireOnboarding({ children }: { children: React.ReactNode }) {
@@ -45,6 +46,7 @@ export function App() {
             <Route path="/match" element={<MatchFinder />} />
             <Route path="/valuation" element={<Valuation />} />
             <Route path="/settings" element={<Settings />} />
+            <Route path="/about" element={<About />} />
           </Route>
           <Route path="*" element={<Navigate to="/dashboard" replace />} />
         </Routes>

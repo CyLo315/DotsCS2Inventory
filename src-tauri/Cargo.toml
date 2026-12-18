@@ -1,6 +1,6 @@
 [package]
 name = "dots-cs2-inventory"
-version = "0.1.0"
+version = "1.0.0"
 description = "DotsCS2Inventory - read-only CS2 companion"
 authors = ["CyLo315"]
 edition = "2024"

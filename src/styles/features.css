@@ -469,3 +469,12 @@
 .float-bar__labels { display: flex; font-size: 9.5px; color: var(--muted); font-weight: 700; letter-spacing: 0.04em; }
 .float-bar__labels span { text-align: center; overflow: hidden; }
 .inspector__note { color: var(--muted); font-size: 12px; }
+
+/* About */
+.about__head { display: flex; align-items: center; gap: 14px; }
+.about__head h2 { margin: 0; }
+.about__mark { font-size: 26px; }
+.about__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; width: 100%; }
+.about__list li { display: grid; grid-template-columns: 180px 1fr; gap: 12px; align-items: baseline; }
+.about__list .link-btn { display: inline-flex; align-items: center; gap: 5px; justify-self: start; }
+.about code { font-size: 12px; }

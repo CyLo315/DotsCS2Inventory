@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="tile" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#252a31"/>
+      <stop offset="1" stop-color="#0d0f12"/>
+    </linearGradient>
+    <radialGradient id="dotA" cx="0.38" cy="0.34" r="0.75">
+      <stop offset="0" stop-color="#ffd08a"/>
+      <stop offset="0.45" stop-color="#f2a03d"/>
+      <stop offset="1" stop-color="#c46a1c"/>
+    </radialGradient>
+    <radialGradient id="dotB" cx="0.38" cy="0.34" r="0.75">
+      <stop offset="0" stop-color="#ffb56a"/>
+      <stop offset="0.45" stop-color="#ff8a2a"/>
+      <stop offset="1" stop-color="#b4541a"/>
+    </radialGradient>
+    <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="34"/>
+    </filter>
+  </defs>
+  <rect x="32" y="32" width="960" height="960" rx="216" fill="url(#tile)"/>
+  <rect x="32" y="32" width="960" height="960" rx="216" fill="none" stroke="#3a414b" stroke-width="12"/>
+  <g filter="url(#glow)" opacity="0.55">
+    <circle cx="368" cy="512" r="122" fill="#f2a03d"/>
+    <circle cx="656" cy="512" r="122" fill="#ff8a2a"/>
+  </g>
+  <circle cx="368" cy="512" r="122" fill="url(#dotA)"/>
+  <circle cx="656" cy="512" r="122" fill="url(#dotB)"/>
+</svg>

@@ -54,3 +54,26 @@ Includes: inspect-link decoder, Steam inventory parsing incl. asset properties, 
 - CSFloat live calls (listings, sales, float/seed alert requirements) – need the owner's key.
 - A notification triggered by the timer (the scheduled path uses the same check as "Check alerts now", which was tested).
 - Behaviour with a real 1,000-item Steam account (only synthetic data).
+
+---
+
+# Phase 9 – 1.0.0 release installers
+
+**Date:** 2026-12-18 · same PC and account as above.
+
+| File | Size | SHA-256 |
+|---|---|---|
+| `DotsCS2Inventory_1.0.0_x64-setup.exe` | 3,939,903 bytes (3.76 MiB) | `fda0a9205a06bb5fd2fbd3a49ffe5ac8583101510f44070f30fb5e4fdb24b698` |
+| `DotsCS2Inventory_1.0.0_x64_en-US.msi` | 5,677,056 bytes (5.41 MiB) | `5fc60c6adcd0ec6691eb977c48b10961565e629e4865165904e5cbfe3ca7e65a` |
+
+| Check | Result | Notes |
+|---|---|---|
+| Automated tests | Pass | Rust 59 passed (+1 ignored), frontend 65 passed, TypeScript typecheck clean. |
+| Release bundle scan | Pass | No `demo`, `localhost:1420`, source maps, `console.log` or `remote-debugging` in the web bundle or exe. |
+| Uninstall 0.1.0 | Pass | Exit 0, program removed, `%APPDATA%\com.dots.cs2inventory` kept. |
+| Clean install 1.0.0 (setup.exe) | Pass | Exit 0, Start menu shortcut; exe ProductVersion 1.0.0, CompanyName "Dots"; uninstall entry "DotsCS2Inventory 1.0.0", publisher Dots, in `%LOCALAPPDATA%`. |
+| Data returns after reinstall | Pass | Signed in as the owner's account, loadout "Main (14 slots)", 12 cached items, catalogue (2,246 skins, 11,927 stickers). |
+| Release checks | Pass | Live inventory refresh 12 items; Steam price matched a direct request (24¢ / 24¢ / 225 sold); CSFloat correctly reports no key; all 11 pages incl. About open with no console errors; About shows "Version 1.0.0 · data schema 6". |
+| Startup / memory | Pass | First screen 0.53 s; app 34 MB, app + WebView2 490 MB. |
+| MSI | Built and validated, **not installed** | Administrative extract: ProductName DotsCS2Inventory, ProductVersion 1.0.0, Manufacturer Dots, ALLUSERS 1 (per-machine), contains the 1.0.0 exe. A real install needs admin rights and was not run. |
+| SmartScreen | Not testable here | Unsigned files built locally carry no "downloaded from the internet" mark, so SmartScreen does not show on this PC; it will for downloaded copies. Steps documented. |

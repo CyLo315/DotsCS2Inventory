@@ -53,6 +53,10 @@ export function AppShell() {
             <Icon name="settings" />
             <span>Settings</span>
           </NavLink>
+          <NavLink to="/about" className={({ isActive }) => `nav__link ${isActive ? "is-active" : ""}`}>
+            <Icon name="info" />
+            <span>About</span>
+          </NavLink>
           {profile && (
             <button className="profile-chip" onClick={() => navigate("/settings")}>
               <Avatar url={profile.avatarUrl} initial={profile.avatarInitial} />

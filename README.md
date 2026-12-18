@@ -1,70 +1,106 @@
 # DotsCS2Inventory
 
-CS2 companion desktop app for Windows. Read-only: it shows your inventory, plans loadouts, browses Steam Market and CSFloat prices, previews sticker crafts and tracks a wishlist. It never trades, buys, sells or asks for your Steam password.
+CS2 companion desktop app for Windows. Read-only: it shows your inventory, plans loadouts, compares Steam Market and CSFloat prices, previews sticker crafts, finds colour-matched skins and tracks a wishlist with price alerts. It never trades, buys, sells or asks for your Steam password.
 
-**Status:** Phase 8 – real Steam inventory and market prices, Loadout Studio, Skin Workshop, colour-based Match Finder, wishlist price alerts with Windows notifications and a Valuation page. CSFloat needs your API key. See [PROJECT_STATUS.md](PROJECT_STATUS.md), [docs/TEST_REPORT.md](docs/TEST_REPORT.md) and [docs/MATCHING.md](docs/MATCHING.md).
-
-Stack: Tauri 2 · React 19 · TypeScript · Vite · Rust · SQLite (rusqlite) · Windows Credential Manager (keyring).
+**Version 1.0.0** · Windows 10/11 x64 · [User guide](docs/USER_GUIDE.md) · [Changelog](CHANGELOG.md) · [Project status](PROJECT_STATUS.md) · [Test report](docs/TEST_REPORT.md)
 
 ## Screens
 
 | | |
 |---|---|
 | ![Onboarding](docs/screenshots/01-onboarding-steam.png) | ![Dashboard](docs/screenshots/02-dashboard.png) |
-| ![Inventory](docs/screenshots/03-inventory.png) | ![Loadout Studio](docs/screenshots/04-loadout-studio.png) |
-| ![Market Explorer](docs/screenshots/05-market-explorer.png) | ![Skin Workshop](docs/screenshots/06-skin-workshop.png) |
+| ![Inventory](docs/screenshots/phase6-01-inventory-prices.png) | ![Loadout Studio](docs/screenshots/phase5-02-loadout-t.png) |
+| ![Match Finder](docs/screenshots/phase7-01-match-finder.png) | ![Skin Workshop](docs/screenshots/phase7-03-workshop.png) |
 | ![Valuation](docs/screenshots/phase8-01-valuation.png) | ![Wishlist alerts](docs/screenshots/phase8-03-wishlist.png) |
 
 All screenshots are in [docs/screenshots](docs/screenshots).
 
-## Requirements (Windows)
+## Install
 
-- Node.js 20 or newer (tested with 26.15)
-- Rust stable, MSVC toolchain (`rustup default stable-x86_64-pc-windows-msvc`)
-- Visual Studio 2022 Build Tools with the "Desktop development with C++" workload
-- Microsoft Edge WebView2 runtime (built into Windows 10/11)
+Two installers are built (both unsigned):
 
-Install with winget:
+| File | Installs to | Admin rights |
+|---|---|---|
+| `DotsCS2Inventory_1.0.0_x64-setup.exe` (recommended) | `%LOCALAPPDATA%\DotsCS2Inventory`, current user only | No |
+| `DotsCS2Inventory_1.0.0_x64_en-US.msi` | `C:\Program Files\DotsCS2Inventory`, all users | Yes |
+
+Install only one of them: they install separate copies. SHA-256 hashes are listed in [docs/TEST_REPORT.md](docs/TEST_REPORT.md#phase-9--100-release-installers).
+
+The installers are not code-signed, so Windows SmartScreen shows "Windows protected your PC". Click **More info**, check that the app is DotsCS2Inventory, then click **Run anyway**. Uninstall from Windows Settings → Apps → Installed apps. Your data is kept on uninstall (see [Where data lives](#where-data-lives)).
+
+Step-by-step instructions for using the app are in the [user guide](docs/USER_GUIDE.md).
+
+## Architecture
+
+```
+┌──────────────── WebView2 (React 19 + TypeScript) ────────────────┐
+│ features/*  screens         components/*  shared UI              │
+│ services/*  typed service layer – the only code that talks to    │
+│             Rust; falls back to sample data in a plain browser   │
+└─────────────── Tauri IPC: invoke(command) → {code,message} ──────┘
+┌──────────────────────── Rust (Tauri 2) ──────────────────────────┐
+│ commands.rs  every command the UI can call (no generic HTTP)     │
+│ steam_auth   OpenID 2.0 sign-in via a loopback listener          │
+│ steam        public inventory + asset properties (float, seed)   │
+│ inspect      masked inspect-link decoder (stickers, wear)        │
+│ prices       Steam priceoverview, CSFloat listings/sales, history│
+│ catalog      CSGO-API item catalogue, weekly refresh             │
+│ palette      CIELAB colour palettes of skin images               │
+│ http         per-provider rate limits and back-off               │
+│ db / store   SQLite (versioned migrations) – all local state     │
+│ secrets      Windows Credential Manager (API keys)               │
+│ lib.rs       tray icon, close-to-tray, notification plugin       │
+└──────────────────────────────────────────────────────────────────┘
+```
+
+- The web view has no network access of its own: the CSP only allows the Tauri IPC and image CDNs. Every request to Steam, CSFloat and GitHub is made in Rust, through a rate-limited client.
+- External links open only for an allow-list (Discord, Steam, CSFloat, CSGO-API, CS2 inspect links).
+- API keys never reach the web view; it can only ask whether a key is saved.
+- The matching engine (`src/features/match/engine.ts`) is pure TypeScript and deterministic; method in [docs/MATCHING.md](docs/MATCHING.md).
+- External endpoints and their limits: [API_REFERENCE.md](API_REFERENCE.md).
+
+## Dependencies
+
+| Side | Packages |
+|---|---|
+| Frontend | React 19, React Router 7, Tauri API 2 + opener and notification plugins, Inter (Fontsource) |
+| Frontend dev | Vite 8, TypeScript 6, Vitest 5 + jsdom |
+| Rust | tauri 2 (tray-icon), rusqlite 0.44 (bundled SQLite), keyring 3 (windows-native), reqwest 0.12 (rustls), tokio, serde, image 0.25, crc32fast, chrono, thiserror |
+| Data | Steam Community, CSFloat API (your key), [ByMykel/CSGO-API](https://github.com/ByMykel/CSGO-API) (MIT) |
+
+## Build from source
+
+Requirements:
+
+- Node.js 20 or newer (built with 26.15)
+- Rust stable with the MSVC toolchain (built with 1.100)
+- Visual Studio 2022 Build Tools, "Desktop development with C++" workload
+- Microsoft Edge WebView2 runtime (part of Windows 10/11)
 
 ```powershell
 winget install OpenJS.NodeJS.LTS
 winget install Rustlang.Rustup
 winget install Microsoft.VisualStudio.2022.BuildTools --override "--wait --passive --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended"
-```
 
-## Setup
-
-```powershell
 git clone https://github.com/CyLo315/DotsCS2Inventory.git
 cd DotsCS2Inventory
 npm install
 ```
 
-## Run
+| Task | Command |
+|---|---|
+| Desktop app with hot reload | `npm run tauri dev` |
+| UI only in a browser (sample data) | `npm run dev` → http://localhost:1420 |
+| Frontend tests | `npm test` |
+| Rust tests | `cd src-tauri; cargo test` |
+| Typecheck + web build | `npm run build` |
+| Installers (NSIS + MSI) | `npm run tauri build` |
 
-```powershell
-npm run tauri dev      # desktop app with hot reload
-npm run dev            # UI only in a browser at http://localhost:1420
-```
+Installers are written to `src-tauri/target/release/bundle/nsis/` and `bundle/msi/` (the first MSI build downloads the WiX toolset). Keep the project in a short path: paths around 250 characters make the MSVC linker fail with `LNK1104`.
 
-Dev-only shortcuts for the browser UI: `http://localhost:1420/?demo=1#/inventory` skips onboarding, `?demo=discord#/welcome` opens onboarding at the Discord step.
+In `npm run dev` only, `?demo=1#/inventory` skips onboarding and `?demo=discord#/welcome` opens the Discord step. These shortcuts are compiled out of release builds.
 
-## Test
-
-```powershell
-npm test                          # Vitest: service layer
-cd src-tauri; cargo test          # Rust: migrations, storage, keyring wrapper, catalogue parsing
-npm run build                     # TypeScript typecheck + production web build
-```
-
-## Build
-
-```powershell
-npm run build                              # typecheck + production web build
-npm run tauri build -- --bundles nsis      # Windows installer
-```
-
-The installer is written to `src-tauri/target/release/bundle/nsis/`. It installs per-user to `%LOCALAPPDATA%\DotsCS2Inventory` (no admin rights) and can be removed from Windows Settings → Apps. Keep the project in a short path: very long paths (around 250 characters) make the MSVC linker fail with `LNK1104`.
+App icon and installer artwork: `src-tauri/icons/source/` (`app-icon.svg` → `npx tauri icon src-tauri/icons/source/app-icon.svg`; `make-installer-art.ps1` draws the installer BMPs).
 
 ## Where data lives
 
@@ -76,34 +112,18 @@ The installer is written to `src-tauri/target/release/bundle/nsis/`. It installs
 
 ```
 src/
-  app/          shell, routing, session (onboarding gate)
-  features/     one folder per screen
-  components/   reusable UI (item art, price tag, float bar, modal…)
-  services/     typed service layer – screens call only this; calls Rust commands in the app,
-                falls back to sample data in a plain browser
-  mocks/        sample data (SAMPLE DATA badge on every screen using it)
+  app/          shell, routing, session (onboarding gate), alert scheduler start
+  features/     one folder per screen (inventory, loadout, match, market, workshop,
+                inspector, wishlist, valuation, settings, about, onboarding, dashboard)
+  components/   reusable UI (item art, price tag, float bar, sparkline…)
+  services/     typed service layer, prices, fees, alerts
+  mocks/        sample data for the browser preview (SAMPLE DATA badge)
   styles/       tokens.css (design tokens), global.css, features.css
-  config/       external links (Discord invite)
-src-tauri/      Rust side: db, migrations, secrets, http, catalog, store, commands
-docs/           screenshots
+  config/       external links
+src-tauri/      Rust side (see Architecture), migrations, icons, capabilities
+docs/           user guide, matching method, test report, screenshots
 ```
-
-## Match Finder
-
-Pick a knife and gloves, press **Analyse colours** once (it downloads small official images and caches their colours), then choose **Match** or **Contrast**. Each recommendation shows a 0–100 score with its four parts explained. How it works: [docs/MATCHING.md](docs/MATCHING.md).
 
 ## Data and credits
 
 Item names and images come from [ByMykel/CSGO-API](https://github.com/ByMykel/CSGO-API) (MIT). Item artwork belongs to Valve. Not affiliated with or endorsed by Valve, Steam or CSFloat.
-
-See [API_REFERENCE.md](API_REFERENCE.md) for the external endpoints and their status.
-
-## Using it
-
-1. Start DotsCS2Inventory and click **Sign in with Steam**. Steam's own sign-in page opens in your browser; the app only receives your public Steam ID.
-2. Your Steam **Inventory** privacy must be **Public** (Steam → Profile → Edit Profile → Privacy Settings). It is a separate setting from profile privacy.
-3. Open **Inventory**. It loads from Steam and is cached; **Refresh** is limited to once every 5 minutes so Steam does not block requests. Use **Compare** to put 2–4 items side by side.
-4. Prices load automatically for items without a price or older than 6 hours (one request every few seconds). For CSFloat prices and listings, create a free API key in your CSFloat profile (Developers) and paste it in **Settings → CSFloat API key**; it is stored in Windows Credential Manager.
-5. Open **Loadout Studio** to plan T and CT loadouts. Click a slot to choose one of your items or a market idea (marked Not owned) and to set a slot budget. Use New / Duplicate to keep several loadouts and **Compare** to see two side by side.
-6. Add items to the **Wishlist** with a target price and turn **Alert on**. While the app is open or in the tray (closing the window hides it there), alert items are checked on a schedule (Settings → Alerts, default every 60 min) and a Windows notification appears when the price is at or below your target. **Check alerts now** runs a check at once. Use **Quit** in the tray menu to close the app fully.
-7. Open **Valuation** for the value of your inventory per price source, after-fee estimates, loadout costs against budgets and planned purchases.

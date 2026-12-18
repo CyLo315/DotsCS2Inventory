@@ -19,3 +19,6 @@ src-tauri/gen/schemas/
 !.vscode/extensions.json
 .idea/
 .DS_Store
+
+# Release installers (copied from the build)
+release/
