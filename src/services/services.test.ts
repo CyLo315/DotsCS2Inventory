@@ -100,6 +100,16 @@ describe("desktop app (Tauri commands)", () => {
     expect(s).toMatchObject({ discord: "joined", currency: "EUR", profile: { steamId: "7656119", avatarInitial: "D", isSample: true } });
   });
 
+  it("signs in through Steam OpenID in Rust and can cancel", async () => {
+    invoke.mockResolvedValueOnce({ steamid64: "76561190000000001", persona: "Dots", avatarUrl: "https://avatars.steamstatic.com/a_full.jpg", isSample: false, signedInAt: "x" });
+    const p = await sessionService.signIn();
+    expect(invoke).toHaveBeenCalledWith("auth_steam_start", undefined);
+    expect(p).toMatchObject({ steamId: "76561190000000001", isSample: false, avatarUrl: "https://avatars.steamstatic.com/a_full.jpg" });
+    invoke.mockResolvedValueOnce(undefined);
+    await sessionService.cancelSignIn();
+    expect(invoke).toHaveBeenLastCalledWith("auth_steam_cancel", undefined);
+  });
+
   it("sends keys to Rust and only reads back set/not set", async () => {
     invoke.mockResolvedValueOnce(true).mockResolvedValueOnce({ csfloatApiKey: true, steamWebApiKey: false });
     expect(await secretsService.set("csfloat_api_key", "abcdefgh1234")).toBe(true);

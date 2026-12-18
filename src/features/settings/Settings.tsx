@@ -6,7 +6,7 @@ import { catalogService, secretsService } from "../../services";
 import { openExternal } from "../../services/external";
 import { formatDate } from "../../services/format";
 import { CSFLOAT_URL, DISCORD_INVITE_URL } from "../../config/links";
-import { PageHeader, SampleBadge, Tag } from "../../components/ui";
+import { Avatar, PageHeader, SampleBadge, Tag } from "../../components/ui";
 import { Icon } from "../../components/Icon";
 
 const CURRENCIES: Currency[] = ["USD", "EUR", "GBP", "CAD", "AUD"];
@@ -26,10 +26,10 @@ export function Settings() {
         </div>
         {profile && (
           <div className="signed-in">
-            <span className="avatar avatar--lg">{profile.avatarInitial}</span>
+            <Avatar url={profile.avatarUrl} initial={profile.avatarInitial} large />
             <div>
               <strong>{profile.personaName}</strong>
-              <small>Steam ID {profile.steamId} · inventory {profile.inventoryPublic ? "public" : "private"}</small>
+              <small>Steam ID {profile.steamId}</small>
             </div>
             {profile.isSample && <SampleBadge label="Simulated sign-in" />}
           </div>
@@ -88,8 +88,8 @@ export function Settings() {
           <SampleBadge />
         </div>
         <p className="muted">
-          Loadouts, wishlist, sticker crafts and settings are saved on this PC. Inventory, market prices and floats are still
-          simulated until the Steam and CSFloat phases.
+          Loadouts, wishlist, sticker crafts and settings are saved on this PC. Your inventory is loaded from Steam and cached
+          here. Market prices and price history are still simulated until the CSFloat and Steam Market phase.
         </p>
       </section>
     </div>

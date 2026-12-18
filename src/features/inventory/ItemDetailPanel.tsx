@@ -1,17 +1,20 @@
+import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import type { InventoryItem } from "../../services/types";
-import { formatDate, splitName } from "../../services/format";
-import { FloatBar, ItemArt, PriceTag, RarityTag, Tag } from "../../components/ui";
+import { splitName } from "../../services/format";
+import { FloatBar, ItemArt, PriceTag, RarityTag, Tag, floatSourceLabel } from "../../components/ui";
 import { Icon } from "../../components/Icon";
 import { wishlistService } from "../../services";
-import { useState } from "react";
+import { openExternal } from "../../services/external";
 
 export function ItemDetailPanel({ item, onClose }: { item: InventoryItem; onClose: () => void }) {
   const navigate = useNavigate();
   const [wished, setWished] = useState(false);
   const n = splitName(item.skin.name);
+  const isSkin = item.wear !== null;
 
   const addWish = async () => {
+    if (!item.wear) return;
     await wishlistService.add({
       id: `wish-${item.skin.id}-${item.wear}`,
       skin: item.skin,
@@ -33,29 +36,39 @@ export function ItemDetailPanel({ item, onClose }: { item: InventoryItem; onClos
       <ItemArt src={item.skin.image} alt={item.skin.name} rarity={item.skin.rarity} size="lg" />
       <h2 className="detail__title">
         {item.stattrak && <span className="st">StatTrak™ </span>}
+        {item.souvenir && <span className="st">Souvenir </span>}
         {n.weapon}
-        <span>{n.finish}</span>
+        {n.finish && <span>{n.finish}</span>}
       </h2>
+      {item.nameTag && <p className="muted">Name tag: “{item.nameTag}”</p>}
       <div className="detail__tags">
-        <Tag>{item.wear}</Tag>
-        <Tag>Seed {item.paintSeed}</Tag>
+        {item.wear && <Tag>{item.wear}</Tag>}
+        {item.itemType && <Tag>{item.itemType}</Tag>}
+        {item.paintSeed !== null && <Tag>Seed {item.paintSeed}</Tag>}
         {item.stattrakKills !== null && <Tag tone="st">{item.stattrakKills.toLocaleString()} kills</Tag>}
-        {item.tradableAfter ? <Tag tone="warn">Tradable {formatDate(item.tradableAfter)}</Tag> : <Tag tone="ok">Tradable</Tag>}
+        {item.tradable ? <Tag tone="ok">Tradable</Tag> : <Tag tone="warn">Not tradable yet</Tag>}
       </div>
 
-      <div className="detail__section">
-        <span className="label">Float</span>
-        <FloatBar value={item.float} min={item.skin.minFloat} max={item.skin.maxFloat} />
-      </div>
+      {isSkin && (
+        <div className="detail__section">
+          <span className="label">Float</span>
+          {item.float !== null ? (
+            <FloatBar value={item.float} min={item.skin.minFloat} max={item.skin.maxFloat} />
+          ) : (
+            <span className="float-na">Not available</span>
+          )}
+          <span className="float-src">{floatSourceLabel(item.floatSource)}</span>
+        </div>
+      )}
 
       {item.stickers.length > 0 && (
         <div className="detail__section">
-          <span className="label">Stickers</span>
+          <span className="label">Stickers and charms</span>
           <ul className="detail__stickers">
             {item.stickers.map((s) => (
               <li key={s.slot}>
-                <img src={s.sticker.image} alt="" width={36} height={36} />
-                <span>{s.sticker.name.replace("Sticker | ", "")}</span>
+                {s.sticker.image && <img src={s.sticker.image} alt="" width={36} height={36} />}
+                <span>{s.sticker.name.replace(/^(Sticker|Patch|Charm) \| /, "")}</span>
                 {s.wear > 0 && <small>{Math.round(s.wear * 100)}% scraped</small>}
               </li>
             ))}
@@ -72,11 +85,15 @@ export function ItemDetailPanel({ item, onClose }: { item: InventoryItem; onClos
       </div>
 
       <div className="detail__actions">
-        <button className="btn btn--primary" onClick={() => navigate(`/inspect/${item.assetId}`)}><Icon name="inspect" />Inspect</button>
-        <button className="btn" onClick={() => navigate(`/workshop?skin=${item.skin.id}`)}><Icon name="workshop" />Workshop</button>
-        <button className="btn btn--ghost" onClick={addWish} disabled={wished}><Icon name={wished ? "check" : "wishlist"} />{wished ? "On wishlist" : "Wishlist"}</button>
+        <button className="btn btn--primary" onClick={() => navigate(`/inspect/${item.assetId}`)}><Icon name="inspect" />Details</button>
+        {item.inspectLink && (
+          <button className="btn" onClick={() => openExternal(item.inspectLink!)}><Icon name="external" />Inspect in game</button>
+        )}
+        {isSkin && (
+          <button className="btn btn--ghost" onClick={addWish} disabled={wished}><Icon name={wished ? "check" : "wishlist"} />{wished ? "On wishlist" : "Wishlist"}</button>
+        )}
       </div>
-      <p className="detail__foot">Acquired {formatDate(item.acquiredAt)} · Asset {item.assetId}</p>
+      <p className="detail__foot">Asset {item.assetId}</p>
     </aside>
   );
 }

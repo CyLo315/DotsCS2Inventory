@@ -211,3 +211,22 @@ export function Empty({ title, hint }: { title: string; hint?: string }) {
     </div>
   );
 }
+
+export function Avatar({ url, initial, large }: { url?: string | null; initial: string; large?: boolean }) {
+  const [failed, setFailed] = useState(false);
+  return (
+    <span className={`avatar ${large ? "avatar--lg" : ""}`}>
+      {url && !failed ? <img src={url} alt="" onError={() => setFailed(true)} /> : initial}
+    </span>
+  );
+}
+
+/** Explains where a float value came from. */
+export function floatSourceLabel(source: string | null) {
+  switch (source) {
+    case "steam": return "From Steam inventory data";
+    case "inspect": return "Decoded from the inspect link";
+    case "sample": return "Sample value";
+    default: return "Not available for this item";
+  }
+}

@@ -1,5 +1,6 @@
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { Icon, type IconName } from "../components/Icon";
+import { Avatar } from "../components/ui";
 import { useSession } from "./session";
 import { openExternal } from "../services/external";
 import { DISCORD_INVITE_URL } from "../config/links";
@@ -48,10 +49,10 @@ export function AppShell() {
           </NavLink>
           {profile && (
             <button className="profile-chip" onClick={() => navigate("/settings")}>
-              <span className="avatar">{profile.avatarInitial}</span>
+              <Avatar url={profile.avatarUrl} initial={profile.avatarInitial} />
               <span className="profile-chip__text">
                 <span>{profile.personaName}</span>
-                <small>Steam · read-only</small>
+                <small>{profile.isSample ? "Sample profile" : "Steam · read-only"}</small>
               </span>
             </button>
           )}

@@ -4,7 +4,9 @@ import { useSession } from "../../app/session";
 import { openExternal } from "../../services/external";
 import { DISCORD_INVITE_URL } from "../../config/links";
 import { Icon } from "../../components/Icon";
-import { SampleBadge } from "../../components/ui";
+import { Avatar, SampleBadge } from "../../components/ui";
+import { sessionService } from "../../services";
+import { isTauri } from "../../services/backend";
 import { sampleSkins } from "../../mocks/catalog";
 
 const HERO = ["AWP | Dragon Lore", "★ Karambit | Doppler", "AK-47 | Fire Serpent", "M4A1-S | Printstream"]
@@ -14,6 +16,7 @@ const HERO = ["AWP | Dragon Lore", "★ Karambit | Doppler", "AK-47 | Fire Serpe
 export function Onboarding() {
   const { profile, discordStepDone, loading, signIn: doSignIn, setDiscord } = useSession();
   const [signingIn, setSigningIn] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const navigate = useNavigate();
 
   if (loading) return null;
@@ -22,8 +25,12 @@ export function Onboarding() {
 
   const signIn = async () => {
     setSigningIn(true);
+    setError(null);
     try {
       await doSignIn();
+    } catch (e) {
+      const code = (e as { code?: string }).code;
+      if (code !== "auth_cancelled") setError(e instanceof Error ? e.message : String(e));
     } finally {
       setSigningIn(false);
     }
@@ -74,26 +81,41 @@ export function Onboarding() {
               <li><Icon name="check" size={15} />Read-only: no trade or market actions</li>
               <li><Icon name="check" size={15} />Your data stays on this PC</li>
             </ul>
-            <button className="btn btn--steam btn--lg" onClick={signIn} disabled={signingIn}>
-              {signingIn ? <span className="spinner" /> : <Icon name="user" />}
-              {signingIn ? "Waiting for Steam…" : "Sign in with Steam"}
-            </button>
-            <div className="onboarding__note">
-              <SampleBadge label="Simulated sign-in" />
-              <span>In this prototype the sign-in is simulated and loads a sample profile.</span>
-            </div>
+            {signingIn && isTauri() ? (
+              <div className="signin-wait">
+                <button className="btn btn--steam btn--lg" disabled>
+                  <span className="spinner" />Waiting for Steam…
+                </button>
+                <p>Finish signing in on the Steam page that opened in your browser, then come back here.</p>
+                <button className="btn btn--ghost" onClick={() => sessionService.cancelSignIn()}>Cancel</button>
+              </div>
+            ) : (
+              <button className="btn btn--steam btn--lg" onClick={signIn} disabled={signingIn}>
+                {signingIn ? <span className="spinner" /> : <Icon name="user" />}
+                {signingIn ? "Waiting for Steam…" : "Sign in with Steam"}
+              </button>
+            )}
+            {error && <span className="form-error">{error}</span>}
+            {isTauri() ? (
+              <p className="onboarding__note">Opens steamcommunity.com in your browser. The app receives only your public Steam ID.</p>
+            ) : (
+              <div className="onboarding__note">
+                <SampleBadge label="Simulated sign-in" />
+                <span>Browser preview: the sign-in is simulated and loads a sample profile.</span>
+              </div>
+            )}
           </div>
         )}
 
         {step === 2 && profile && (
           <div className="onboarding__card">
             <div className="signed-in">
-              <span className="avatar avatar--lg">{profile.avatarInitial}</span>
+              <Avatar url={profile.avatarUrl} initial={profile.avatarInitial} large />
               <div>
                 <strong>Signed in as {profile.personaName}</strong>
                 <small>Steam ID {profile.steamId}</small>
               </div>
-              <SampleBadge />
+              {profile.isSample && <SampleBadge />}
             </div>
             <div className="discord-card">
               <div className="discord-card__icon"><Icon name="chat" size={26} /></div>

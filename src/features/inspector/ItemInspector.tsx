@@ -1,9 +1,10 @@
 import { useNavigate, useParams } from "react-router-dom";
-import { inventoryService } from "../../services";
+import { inventoryService, priceService } from "../../services";
 import { useService } from "../../services/useService";
-import { formatDate, formatMoney, splitName } from "../../services/format";
-import { FloatBar, ItemArt, Loading, PageHeader, PriceTag, RarityTag, Sparkline, Tag } from "../../components/ui";
+import { formatMoney, splitName } from "../../services/format";
+import { Empty, FloatBar, ItemArt, Loading, PageHeader, PriceTag, RarityTag, SampleBadge, Sparkline, Tag, floatSourceLabel } from "../../components/ui";
 import { Icon } from "../../components/Icon";
+import { openExternal } from "../../services/external";
 
 export function ItemInspector() {
   const { assetId } = useParams();
@@ -11,26 +12,32 @@ export function ItemInspector() {
   const inv = useService(() => inventoryService.getInventory(), []);
   const item = inv.data?.find((i) => i.assetId === assetId) ?? [...(inv.data ?? [])].sort((a, b) => b.prices.csfloat.amount - a.prices.csfloat.amount)[0];
   const history = useService(
-    () => inventoryService.getPriceHistory(item?.assetId ?? "none", item?.prices.csfloat.amount ?? 0),
+    () => priceService.getPriceHistory(item?.assetId ?? "none", item?.prices.csfloat.amount ?? 0),
     [item?.assetId],
   );
+  const live = inv.origin === "live";
 
-  if (inv.loading || !item) return <div className="page"><PageHeader title="Item Inspector" /><Loading /></div>;
+  if (inv.loading) return <div className="page"><PageHeader title="Item Inspector" /><Loading /></div>;
+  if (!item) return <div className="page"><PageHeader title="Item Inspector" sample={false} /><Empty title="No items to inspect" hint={inv.error ?? "Your inventory is empty or not loaded yet."} /></div>;
 
   const n = splitName(item.skin.name);
   const pts = history.data?.map((p) => p.amount) ?? [];
   const change = pts.length > 1 ? (pts[pts.length - 1] - pts[0]) / pts[0] : 0;
-  const stickerTotal = item.stickers.length;
+  const isSkin = item.wear !== null;
 
   return (
     <div className="page">
       <PageHeader
         title="Item Inspector"
+        sample={!live}
         subtitle="Full detail for one item: float, pattern, stickers and price history."
         actions={
-          <select value={item.assetId} onChange={(e) => navigate(`/inspect/${e.target.value}`)} aria-label="Choose item">
-            {inv.data?.map((i) => <option key={i.assetId} value={i.assetId}>{i.skin.name} ({i.wear})</option>)}
-          </select>
+          <>
+            {live && <SampleBadge label="Sample prices" />}
+            <select value={item.assetId} onChange={(e) => navigate(`/inspect/${e.target.value}`)} aria-label="Choose item">
+              {inv.data?.map((i) => <option key={i.assetId} value={i.assetId}>{i.marketHashName || i.skin.name}</option>)}
+            </select>
+          </>
         }
       />
 
@@ -39,31 +46,42 @@ export function ItemInspector() {
           <ItemArt src={item.skin.image} alt={item.skin.name} rarity={item.skin.rarity} size="xl" />
           <div className="inspector__title">
             <RarityTag rarity={item.skin.rarity} />
-            <h2>{item.stattrak && <span className="st">StatTrak™ </span>}{n.weapon} <span>| {n.finish}</span></h2>
+            <h2>
+              {item.stattrak && <span className="st">StatTrak™ </span>}
+              {item.souvenir && <span className="st">Souvenir </span>}
+              {n.weapon} {n.finish && <span>| {n.finish}</span>}
+            </h2>
+            {item.nameTag && <p className="muted">Name tag: “{item.nameTag}”</p>}
             <div className="detail__tags">
-              <Tag>{item.wear}</Tag>
-              <Tag>{item.skin.category}</Tag>
-              <Tag>Pattern {item.skin.pattern}</Tag>
-              {item.tradableAfter ? <Tag tone="warn">Trade hold until {formatDate(item.tradableAfter)}</Tag> : <Tag tone="ok">Tradable</Tag>}
+              {item.wear && <Tag>{item.wear}</Tag>}
+              <Tag>{item.itemType || item.skin.category}</Tag>
+              {item.skin.pattern && <Tag>Pattern {item.skin.pattern}</Tag>}
+              {item.tradable ? <Tag tone="ok">Tradable</Tag> : <Tag tone="warn">Not tradable yet</Tag>}
             </div>
           </div>
         </section>
 
         <section className="inspector__facts panel">
-          <div className="fact"><span className="label">Float value</span><FloatBar value={item.float} min={item.skin.minFloat} max={item.skin.maxFloat} /></div>
+          {isSkin && (
+            <div className="fact">
+              <span className="label">Float value</span>
+              {item.float !== null ? <FloatBar value={item.float} min={item.skin.minFloat} max={item.skin.maxFloat} /> : <span className="float-na">Not available</span>}
+              <span className="float-src">{floatSourceLabel(item.floatSource)}</span>
+            </div>
+          )}
           <div className="fact-grid">
-            <div className="fact"><span className="label">Paint seed</span><strong className="mono">{item.paintSeed}</strong></div>
-            <div className="fact"><span className="label">Float cap</span><strong className="mono">{item.skin.minFloat.toFixed(2)}–{item.skin.maxFloat.toFixed(2)}</strong></div>
-            <div className="fact"><span className="label">StatTrak™</span><strong>{item.stattrakKills !== null ? `${item.stattrakKills.toLocaleString()} kills` : "No"}</strong></div>
-            <div className="fact"><span className="label">Acquired</span><strong>{formatDate(item.acquiredAt)}</strong></div>
+            <div className="fact"><span className="label">Paint seed</span><strong className="mono">{item.paintSeed ?? "—"}</strong></div>
+            <div className="fact"><span className="label">Float cap</span><strong className="mono">{isSkin ? `${item.skin.minFloat.toFixed(2)}–${item.skin.maxFloat.toFixed(2)}` : "—"}</strong></div>
+            <div className="fact"><span className="label">StatTrak™</span><strong>{item.stattrakKills !== null ? `${item.stattrakKills.toLocaleString()} kills` : item.stattrak ? "Yes" : "No"}</strong></div>
+            <div className="fact"><span className="label">Asset ID</span><strong className="mono">{item.assetId}</strong></div>
           </div>
-          <button className="btn" disabled title="Inspect links arrive with the real inventory in Phase 4">
+          <button className="btn" disabled={!item.inspectLink} onClick={() => item.inspectLink && openExternal(item.inspectLink)} title={item.inspectLink ? "Opens CS2 and inspects this item" : "This item has no inspect link"}>
             <Icon name="external" />Inspect in game
           </button>
         </section>
 
         <section className="panel inspector__prices">
-          <div className="panel__head"><h2>Prices</h2></div>
+          <div className="panel__head"><h2>Prices</h2><SampleBadge /></div>
           <PriceTag price={item.prices.csfloat} />
           <PriceTag price={item.prices.steam} />
         </section>
@@ -86,16 +104,16 @@ export function ItemInspector() {
         </section>
 
         <section className="panel inspector__stickers">
-          <div className="panel__head"><h2>Stickers</h2><span className="muted">{stickerTotal} applied</span></div>
-          {stickerTotal === 0 ? (
-            <p className="muted">No stickers on this item.</p>
+          <div className="panel__head"><h2>Stickers and charms</h2><span className="muted">{item.stickers.length} applied</span></div>
+          {item.stickers.length === 0 ? (
+            <p className="muted">None on this item.</p>
           ) : (
             <ul className="detail__stickers">
               {item.stickers.map((s) => (
                 <li key={s.slot}>
-                  <img src={s.sticker.image} alt="" width={44} height={44} />
-                  <span>Slot {s.slot + 1}: {s.sticker.name.replace("Sticker | ", "")}</span>
-                  <small>{s.wear > 0 ? `${Math.round(s.wear * 100)}% scraped` : "Pristine"}</small>
+                  {s.sticker.image && <img src={s.sticker.image} alt="" width={44} height={44} />}
+                  <span>{s.sticker.name.replace(/^(Sticker|Patch|Charm) \| /, "")}</span>
+                  {s.wear > 0 && <small>{Math.round(s.wear * 100)}% scraped</small>}
                 </li>
               ))}
             </ul>

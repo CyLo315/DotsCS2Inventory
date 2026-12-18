@@ -1,14 +1,13 @@
 // Typed service layer. Screens call these functions and never touch external APIs directly.
 // In the desktop app, persistent data goes through Rust commands (SQLite, Credential Manager).
 // In a plain browser or in tests the same functions fall back to sample data and localStorage.
-// Inventory and market data stay sample until Phases 4 and 6.
+// The inventory comes from Steam (inventory.ts); prices and market listings stay sample until Phase 6.
 import type {
   CatalogSkin,
   CatalogStatus,
   CraftSlot,
   Currency,
   DiscordStatus,
-  InventoryItem,
   LoadoutState,
   MarketFilters,
   MarketListing,
@@ -28,7 +27,6 @@ import type {
 import { sampleBasePrice, sampleSkins, sampleStickers } from "../mocks/catalog";
 import {
   sampleCsfloatListings,
-  sampleInventory,
   samplePrice,
   samplePriceHistory,
   sampleProfile,
@@ -37,6 +35,9 @@ import {
 } from "../mocks/sampleData";
 import { readJson, removeKey, writeJson } from "./storage";
 import { call, isTauri } from "./backend";
+import { inventoryService } from "./inventory";
+
+export { inventoryService };
 
 const LATENCY_MS = import.meta.env.MODE === "test" ? 0 : 180;
 
@@ -56,6 +57,7 @@ const toProfile = (a: RustAccount): SteamProfile => ({
   memberSince: a.signedInAt,
   inventoryPublic: true,
   isSample: a.isSample,
+  avatarUrl: a.avatarUrl,
 });
 
 const SESSION_KEY = "dots.session.v2";
@@ -69,16 +71,22 @@ export const sessionService = {
     const s = await call<RustSession>("session_get");
     return { profile: s.account ? toProfile(s.account) : null, discord: s.discord, currency: s.currency };
   },
-  /** Simulated Steam OpenID sign-in. Phase 4 opens the real Steam login page from Rust. */
+  /** Steam OpenID sign-in in the default browser (desktop app). The browser preview signs in a sample profile. */
   async signIn(): Promise<SteamProfile> {
-    await new Promise((r) => setTimeout(r, LATENCY_MS ? 1100 : 0));
+    inventoryService.reset();
     if (!isTauri()) {
+      await new Promise((r) => setTimeout(r, LATENCY_MS ? 1100 : 0));
       patchSession({ profile: sampleProfile });
       return sampleProfile;
     }
-    return toProfile(await call<RustAccount>("account_sign_in_sample"));
+    return toProfile(await call<RustAccount>("auth_steam_start"));
+  },
+  /** Stops a sign-in that is waiting for the browser. */
+  async cancelSignIn() {
+    if (isTauri()) await call("auth_steam_cancel");
   },
   async signOut() {
+    inventoryService.reset();
     if (!isTauri()) return removeKey(SESSION_KEY);
     await call("account_sign_out");
   },
@@ -132,11 +140,9 @@ export const catalogService = {
   },
 };
 
-// ---------- Inventory and market (sample until Phases 4 and 6) ----------
+// ---------- Prices and market (sample until Phase 6) ----------
 
-export const inventoryService = {
-  getInventory: () => sample<InventoryItem[]>(sampleInventory),
-  getItem: (assetId: string) => sample<InventoryItem | null>(sampleInventory.find((i) => i.assetId === assetId) ?? null),
+export const priceService = {
   getPriceHistory: (key: string, current: number) => sample<PricePoint[]>(samplePriceHistory(key, current)),
 };
 

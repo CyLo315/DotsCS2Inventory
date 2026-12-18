@@ -2,7 +2,7 @@
 
 export type Rarity = { name: string; color: string };
 
-export type Category = "Knives" | "Gloves" | "Rifles" | "Pistols" | "SMGs" | "Heavy" | "Equipment";
+export type Category = "Knives" | "Gloves" | "Rifles" | "Pistols" | "SMGs" | "Heavy" | "Equipment" | "Other";
 
 export type Team = "terrorists" | "counter-terrorists" | "both";
 
@@ -63,19 +63,62 @@ export type Price = {
 
 export type AppliedSticker = { slot: number; sticker: Sticker; wear: number };
 
+/** Where an item's float came from. "sample" only for simulated data. */
+export type FloatSource = "steam" | "inspect" | "sample" | null;
+
 export type InventoryItem = {
   assetId: string;
+  /** Catalogue skin when the item matches one, otherwise built from Steam's description. */
   skin: CatalogSkin;
-  wear: Wear;
-  float: number;
-  paintSeed: number;
+  marketHashName: string;
+  /** Steam's type line, e.g. "StatTrak™ Classified Rifle". */
+  itemType: string;
+  /** Null for items without an exterior (cases, stickers, agents...). */
+  wear: Wear | null;
+  float: number | null;
+  floatSource: FloatSource;
+  paintSeed: number | null;
   stattrak: boolean;
+  souvenir: boolean;
   stattrakKills: number | null;
   stickers: AppliedSticker[];
-  acquiredAt: string;
+  nameTag: string | null;
+  inspectLink: string | null;
+  acquiredAt: string | null;
+  tradable: boolean;
   tradableAfter: string | null;
   prices: { steam: Price; csfloat: Price };
 };
+
+/** Item as returned by the Rust inventory commands. */
+export type SteamItem = {
+  assetId: string;
+  classId: string;
+  name: string;
+  marketHashName: string;
+  itemType: string;
+  typeTag: string | null;
+  weapon: string | null;
+  exterior: string | null;
+  rarity: Rarity;
+  quality: string | null;
+  stattrak: boolean;
+  souvenir: boolean;
+  image: string | null;
+  tradable: boolean;
+  marketable: boolean;
+  stickers: { name: string; image: string | null; kind: string }[];
+  inspectLink: string | null;
+  float: number | null;
+  paintSeed: number | null;
+  paintIndex: number | null;
+  floatSource: "steam" | "inspect" | null;
+  kills: number | null;
+  nameTag: string | null;
+  catalog: CatalogSkin | null;
+};
+
+export type InventorySnapshot = { items: InventoryItem[]; origin: "live" | "sample"; fetchedAt: string | null; totalCount: number };
 
 export type MarketListing = {
   id: string;
@@ -110,6 +153,7 @@ export type SteamProfile = {
   memberSince: string;
   inventoryPublic: boolean;
   isSample: boolean;
+  avatarUrl: string | null;
 };
 
 export type DiscordStatus = "pending" | "later" | "joined" | "dismissed";

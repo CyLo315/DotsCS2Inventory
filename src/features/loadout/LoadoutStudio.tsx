@@ -61,7 +61,7 @@ export function LoadoutStudio() {
     if (!p) return null;
     if (p.kind === "owned") {
       const item = inv.data?.find((i) => i.assetId === p.assetId);
-      return item ? { skin: item.skin, owned: true, price: item.prices.csfloat, item, wear: item.wear } : null;
+      return item ? { skin: item.skin, owned: true, price: item.prices.csfloat, item, wear: item.wear ?? undefined } : null;
     }
     const skin = cat.data?.find((s) => s.id === p.skinId);
     if (!skin) return null;

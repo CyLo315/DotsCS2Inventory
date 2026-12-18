@@ -11,7 +11,7 @@ import { openExternal } from "../../services/external";
 import { DISCORD_INVITE_URL } from "../../config/links";
 
 export function Dashboard() {
-  const { data: items, loading } = useService(() => inventoryService.getInventory(), []);
+  const { data: items, loading, error } = useService(() => inventoryService.getInventory(), []);
   const { profile, discordJoined, discord, setDiscord } = useSession();
   const navigate = useNavigate();
 
@@ -37,7 +37,7 @@ export function Dashboard() {
       byRarity: [...byRarity.entries()].sort((a, b) => b[1].count - a[1].count),
       movers,
       history: samplePriceHistory("portfolio", total, 30).map((p) => p.amount),
-      holds: items.filter((i) => i.tradableAfter).length,
+      holds: items.filter((i) => !i.tradable).length,
     };
   }, [items]);
 
@@ -57,13 +57,21 @@ export function Dashboard() {
           <button className="btn btn--ghost" onClick={() => setDiscord("dismissed")}>Dismiss</button>
         </section>
       )}
-      {loading || !stats || !items ? (
+      {error ? (
+        <div className="notice notice--error">
+          <Icon name="info" size={16} />
+          <div>
+            <strong>Your inventory could not be loaded</strong>
+            <span>{error.replace(/^Error: /, "")} Open Inventory to retry.</span>
+          </div>
+        </div>
+      ) : loading || !stats || !items ? (
         <Loading />
       ) : (
         <>
           <section className="dash-hero">
             <div className="dash-hero__value">
-              <span className="label">Inventory value · CSFloat lowest listings</span>
+              <span className="label">Inventory value · sample CSFloat prices</span>
               <strong>{formatMoney(stats.total)}</strong>
               <span className="muted">Steam Market lowest listings: {formatMoney(stats.steamTotal)} · sample prices, USD</span>
               <Sparkline points={stats.history} height={110} width={640} />

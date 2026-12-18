@@ -62,17 +62,25 @@ function buildInventory(): InventoryItem[] {
     const stattrak = skin.stattrak && rng.chance(0.3);
     const base = sampleBasePrice(skin, wear, stattrak);
     const isWeapon = skin.category !== "Gloves";
+    const tradableAfter = rng.chance(0.12) ? new Date(NOW + rng.int(1, 7) * 86_400_000).toISOString() : null;
     return {
       assetId: `sample-${30000000000 + i * 7919}`,
       skin,
+      marketHashName: `${stattrak ? "StatTrak™ " : ""}${skin.name} (${wear})`,
+      itemType: `${stattrak ? "StatTrak™ " : ""}${skin.rarity.name} ${skin.category}`,
       wear,
       float: floatInWear(skin, wear, rng),
+      floatSource: "sample",
       paintSeed: rng.int(1, 1000),
       stattrak,
+      souvenir: false,
       stattrakKills: stattrak ? rng.int(12, 4800) : null,
       stickers: isWeapon && skin.category !== "Knives" ? randomStickers(rng, 4) : [],
+      nameTag: null,
+      inspectLink: null,
       acquiredAt: daysAgo(rng.int(3, 900)),
-      tradableAfter: rng.chance(0.12) ? new Date(NOW + rng.int(1, 7) * 86_400_000).toISOString() : null,
+      tradable: !tradableAfter,
+      tradableAfter,
       prices: {
         steam: samplePrice(base * rng.range(1.05, 1.2), "Steam Market", "lowest listing", rng.int(8, 90)),
         csfloat: samplePrice(base * rng.range(0.86, 0.98), "CSFloat", "lowest listing", rng.int(1, 40)),
@@ -122,6 +130,7 @@ export const sampleProfile: SteamProfile = {
   memberSince: "2014-03-02",
   inventoryPublic: true,
   isSample: true,
+  avatarUrl: null,
 };
 
 export function samplePriceHistory(key: string, current: number, days = 30): PricePoint[] {
