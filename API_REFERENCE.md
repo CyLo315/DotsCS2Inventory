@@ -1,6 +1,6 @@
 # API reference
 
-External data sources for DotsCS2Inventory. In Phase 2 the app calls none of them: every screen reads sample data through `src/services`. From Phase 3 on, all network calls run in Rust, never in the web view.
+External data sources for DotsCS2Inventory. All network calls run in Rust (`src-tauri/src/http.rs`: shared client, timeouts, per-provider rate limits), never in the web view. As of Phase 3 only the item catalogue is fetched; Steam and CSFloat calls arrive in Phases 4 and 6.
 
 Status values:
 - **Verified (docs)**: confirmed in documentation or a primary source.
@@ -31,16 +31,33 @@ Notes:
 
 Notes:
 - No published rate limit (only HTTP 429) and no published API terms; the app will throttle conservatively.
-- The key is created under the developer tab of the user's CSFloat profile and will be stored in Windows Credential Manager (Phase 3).
+- The key is created under the developer tab of the user's CSFloat profile and is stored in Windows Credential Manager (implemented in Phase 3; Settings → CSFloat API key).
 
 ## Item data
 
 | Source | Purpose | Auth | Status |
 |---|---|---|---|
-| `https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/api/en/skins.json` | Skin catalogue: names, weapon, rarity + colour, min/max float, StatTrak, team, image URL | None | **Verified (live)** 2026-12-18: downloaded (4.97 MB); used for sample data |
-| `https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/api/en/stickers.json` | Sticker catalogue | None | **Verified (live)** 2026-12-18: downloaded (18.8 MB); used for sample data |
+| `https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/api/en/skins.json` | Skin catalogue: names, weapon, rarity + colour, min/max float, StatTrak, team, image URL | None | **Verified (live)** 2026-12-18: downloaded (4.97 MB); 2,246 skins stored by the app (synced weekly by `catalog.rs`) |
+| `https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/api/en/stickers.json` | Sticker catalogue | None | **Verified (live)** 2026-12-18: downloaded (18.8 MB); 11,927 stickers stored by the app |
+| `https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/api/en/collections.json` | Collections | None | **Verified (live)** 2026-12-18: 110 collections stored by the app |
 | `https://community.akamai.steamstatic.com/economy/image/…` | Item images referenced by CSGO-API | None | **Verified (live)** 2026-12-18: images load in the prototype |
 
 ## Inspect links
 
 Since March 2026 Valve uses one masked inspect-link format. Float and pattern seed can be decoded locally, but some links carry no wear value and Valve's inspect service has had outages. Missing values will show as "not available", never estimated. To implement and test in Phase 4.
+
+## Internal: Tauri commands (Phase 3)
+
+The web view talks to Rust only through these commands (`src-tauri/src/commands.rs`). Errors are `{ code, message }`.
+
+| Command | Purpose |
+|---|---|
+| `app_info` | Version, schema version, data folder, catalogue status |
+| `session_get`, `account_sign_in_sample`, `account_sign_out` | Account state (sign-in simulated until Phase 4) |
+| `discord_set` | Discord prompt state: pending, later, joined, dismissed |
+| `settings_set` | Whitelisted settings (currently `currency`) |
+| `secret_status`, `secret_set`, `secret_clear` | CSFloat / Steam Web API keys in Credential Manager; status returns booleans only |
+| `catalog_status`, `catalog_sync`, `catalog_skins`, `catalog_stickers` | Item catalogue |
+| `loadout_get`, `loadout_set_slot`, `loadout_replace`, `loadout_set_budget` | Loadouts |
+| `wishlist_list`, `wishlist_add`, `wishlist_update`, `wishlist_remove` | Wishlist |
+| `craft_list`, `craft_save`, `craft_delete` | Sticker crafts |

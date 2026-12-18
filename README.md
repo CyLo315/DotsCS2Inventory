@@ -2,9 +2,9 @@
 
 CS2 companion desktop app for Windows. Read-only: it shows your inventory, plans loadouts, browses Steam Market and CSFloat prices, previews sticker crafts and tracks a wishlist. It never trades, buys, sells or asks for your Steam password.
 
-**Status:** Phase 2 – clickable UI prototype running on sample data. See [PROJECT_STATUS.md](PROJECT_STATUS.md).
+**Status:** Phase 3 – desktop foundation: SQLite storage, Credential Manager keys, item catalogue sync, installer. Steam sign-in, inventory and prices are still simulated (marked SAMPLE). See [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
-Stack: Tauri 2 · React 19 · TypeScript · Vite · Rust · SQLite (SQLite arrives in Phase 3).
+Stack: Tauri 2 · React 19 · TypeScript · Vite · Rust · SQLite (rusqlite) · Windows Credential Manager (keyring).
 
 ## Screens
 
@@ -48,6 +48,14 @@ npm run dev            # UI only in a browser at http://localhost:1420
 
 Dev-only shortcuts for the browser UI: `http://localhost:1420/?demo=1#/inventory` skips onboarding, `?demo=discord#/welcome` opens onboarding at the Discord step.
 
+## Test
+
+```powershell
+npm test                          # Vitest: service layer
+cd src-tauri; cargo test          # Rust: migrations, storage, keyring wrapper, catalogue parsing
+npm run build                     # TypeScript typecheck + production web build
+```
+
 ## Build
 
 ```powershell
@@ -55,7 +63,13 @@ npm run build                              # typecheck + production web build
 npm run tauri build -- --bundles nsis      # Windows installer
 ```
 
-The installer is written to `src-tauri/target/release/bundle/nsis/`. Keep the project in a short path: very long paths (around 250 characters) make the MSVC linker fail with `LNK1104`.
+The installer is written to `src-tauri/target/release/bundle/nsis/`. It installs per-user to `%LOCALAPPDATA%DotsCS2Inventory` (no admin rights) and can be removed from Windows Settings → Apps.
+
+## Where data lives
+
+- Database: `%APPDATA%m.dots.cs2inventorydots.db` (SQLite; migrations in `src-tauri/migrations`)
+- API keys: Windows Credential Manager, generic credentials under `com.dots.cs2inventory`
+- Item catalogue: downloaded from CSGO-API on first start and refreshed weekly Keep the project in a short path: very long paths (around 250 characters) make the MSVC linker fail with `LNK1104`.
 
 ## Project layout
 
@@ -64,11 +78,12 @@ src/
   app/          shell, routing, session (onboarding gate)
   features/     one folder per screen
   components/   reusable UI (item art, price tag, float bar, modal…)
-  services/     typed service layer – screens call only this
+  services/     typed service layer – screens call only this; calls Rust commands in the app,
+                falls back to sample data in a plain browser
   mocks/        sample data (SAMPLE DATA badge on every screen using it)
   styles/       tokens.css (design tokens), global.css, features.css
   config/       external links (Discord invite)
-src-tauri/      Rust side (Tauri 2)
+src-tauri/      Rust side: db, migrations, secrets, http, catalog, store, commands
 docs/           screenshots
 ```
 

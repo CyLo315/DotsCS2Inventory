@@ -1,50 +1,52 @@
 # Project status
 
-**Current phase:** 2 – Design and clickable prototype (complete, awaiting sign-off on the look)
+**Current phase:** 3 – Desktop application foundation (complete)
 **Last updated:** 2026-12-18
 **Plan:** https://claude.ai/artifact/MdG7kQgTLXNAfpHtesW62t
 
 ## Done
 
-- Development PC set up: Node.js 26.15.1, npm 11.21.3, Rust 1.100.1 (MSVC), VS 2022 Build Tools 17.14 (MSVC 14.44), WebView2 159, git.
-- Tauri 2 smoke test: NSIS installer built successfully on this PC.
-- Project scaffolded (Tauri 2 + React 19 + TypeScript + Vite), product name DotsCS2Inventory, identifier `com.dots.cs2inventory`, window 1440×900 (min 1100×700).
-- Design system: graphite/charcoal surfaces, amber accent, CS2 rarity colours, Inter bundled locally (no CDN), restrained transitions, reduced-motion support, layouts from 1100 to 1920 px wide.
-- Typed service layer (`src/services`): screens never fetch external APIs. Every price carries source, price type, currency, timestamp, live/cached and a sample flag.
-- Sample data (`src/mocks`): 53 real skins and 48 real stickers from CSGO-API; simulated inventory, listings, profile, history and wishlist.
-- Screens, all clickable:
-  - Onboarding: required (simulated) Sign in with Steam, main app locked until done; Discord card with Join (opens the invite via the Tauri opener) and Maybe later.
-  - Dashboard, Inventory (grid/list, search, category/exterior/StatTrak/sticker filters, sort, item detail panel), Loadout Studio (T and CT, real CS2 slots, knife and gloves, budget bar, "Not owned" market picks), Market Explorer (CSFloat and Steam tabs; exterior, float range, seed, StatTrak, price filters; sort), Skin Workshop (weapon art with sticker slots, sticker picker, scrape slider, cost), Item Inspector (float bar, seed, stickers, 30-day history, both prices), Wishlist (targets, alerts toggle, remove), Settings (Steam account, CSFloat key field, currency, Discord).
-  - SAMPLE DATA badge on every screen that uses mocks.
-- Checks: `npm run build` (tsc + vite) passes; every route rendered in a browser with no console errors and no broken images; `npm run tauri dev` launches the desktop window.
-- Screenshots at 1440×900 in `docs/screenshots/`.
+### Phase 3 – Foundation
+- **SQLite** (rusqlite, bundled) at `%APPDATA%\com.dots.cs2inventory\dots.db`, WAL mode, foreign keys on. Versioned migrations in `src-tauri/migrations` with a `schema_migrations` table; each migration runs in a transaction.
+- **Tables:** accounts, settings, item_catalog, inventory_snapshots, inventory_items, prices, loadouts, loadout_slots, wishlists, wishlist_items, sticker_crafts, discord_prompt_state.
+- **Secrets:** CSFloat API key (and optional Steam Web API key) stored in Windows Credential Manager via the `keyring` crate, service `com.dots.cs2inventory`. Commands return only set / not set; the raw key never reaches the web view. Settings screen saves, replaces and removes the CSFloat key.
+- **Command layer:** 24 typed Tauri commands, all returning `Result<T, AppError>` where `AppError = { code, message }` (codes such as `invalid_input`, `not_found`, `database`, `network`, `timeout`, `rate_limited`, `http_status`, `bad_response`, `credential_store`).
+- **HTTP client:** one shared `reqwest` client (rustls), 10 s connect / 60 s total timeout, 64 MB body cap, per-provider rate limiter (Steam 3 s, CSFloat 1.5 s, catalogue 0.25 s), 429 mapped to `rate_limited`, responses parsed into serde structs.
+- **Security:** CSP set (self only; images from Steam CDN and raw.githubusercontent.com; IPC only). Capabilities reduced to core app/event/window/webview defaults plus `opener:allow-open-url` for discord.gg, csfloat.com and steamcommunity.com only.
+- **Item catalogue sync:** Rust downloads CSGO-API skins, stickers and collections, validates each entry (ids, names, https image URLs, float range 0–1, hex colours), refuses obviously incomplete downloads (< 500 skins or stickers) and replaces the stored copy in one transaction. Runs in the background at startup when older than 7 days; "Update now" in Settings forces it. Live result on this PC: 2,246 skins, 11,927 stickers, 110 collections.
+- **Persistence through the service layer:** sign-in state (still simulated), Discord prompt state, currency, loadouts (slots, budget), wishlist (target, alert), sticker crafts. The Loadout Studio picker and Skin Workshop now use the full synced catalogue.
+- **Discord prompt:** onboarding Join / Maybe later; after "Maybe later" a Dashboard banner stays until Join or Dismiss.
+- **Tests:** 21 Rust unit tests (migrations, settings, accounts, Discord state, loadout CRUD, wishlist, crafts, prices/snapshots, keyring wrapper with an in-memory store, catalogue parsing/validation/storage, rate limiter). 12 Vitest tests for the service layer (browser fallback and Tauri command mapping with a mocked `invoke`).
+- **Installer:** `DotsCS2Inventory_0.1.0_x64-setup.exe` (NSIS, 3.16 MiB), installed per-user to `%LOCALAPPDATA%\DotsCS2Inventory`. Verified on this PC: installs silently, starts, completes onboarding, saves a loadout slot (AWP → Dragon Lore), keeps it and the sign-in after closing and restarting the app and after an in-place upgrade; Credential Manager save / status / remove round-trip works in the installed app.
 
-## Not done (by design in this phase)
+### Phase 2 – Design and prototype
+- Clickable UI for onboarding and all sections, design system, sample data with SAMPLE DATA badges. See `docs/screenshots/0*.png`.
 
-- No real Steam sign-in, inventory, prices or CSFloat calls (Phases 4 and 6).
-- No SQLite, migrations or Rust commands yet; UI state uses localStorage (Phase 3).
-- CSFloat key field does not save (Phase 3, Windows Credential Manager).
-- Currency setting is stored but sample prices stay in USD.
-- Inspect-in-game button disabled (Phase 4).
-- Matching engine not started (Phase 7).
+## Not done yet
+
+- Real Steam sign-in (OpenID), profile and inventory (Phase 4). Sign-in is still simulated and marked "Simulated sign-in".
+- Real Steam Market and CSFloat prices (Phase 6). Inventory, listings, floats and prices are sample data; screens keep their SAMPLE DATA badge.
+- The `prices`, `inventory_snapshots` and `inventory_items` tables and their repository functions exist and are tested but are not used by screens yet.
+- Only one loadout and one wishlist in the UI; the schema supports several.
+- App commands are not yet restricted per window with an app permission manifest (all registered commands are callable from the main window).
 
 ## Known issues
 
-- Sticker positions in the Skin Workshop are fixed approximations along the weapon.
-- Item images are hot-linked from Steam's CDN, so the prototype needs internet for artwork (a fallback label shows if an image fails).
-- Very long project paths (~250 chars) make the MSVC linker fail with LNK1104; keep the repo in a short path.
-- CSFloat `/api/v1/listings` returns HTTP 403 without a key (expected; retest with key in Phase 6).
+- On the very first launch the catalogue downloads in the background (about 25 MB); until it finishes, the Loadout picker and Workshop show the bundled sample subset. Settings shows "Downloading…" meanwhile.
+- Windows SmartScreen will warn on install because the installer is unsigned.
+- Very long project paths (~250 characters) make the MSVC linker fail with LNK1104; keep the repo in a short path.
+- Sticker positions in the Skin Workshop are approximate.
 
 ## Decisions
 
-- Hash-based routing (works in Tauri and plain browsers without server config).
-- Discord invite URL lives only in `src/config/links.ts`.
-- Discord step is a soft prompt (Join or Maybe later); it cannot verify membership without Discord sign-in.
-- Secrets never stored in the web view; localStorage is used only for UI state.
-- Dev-only URL flags `?demo=1` and `?demo=discord` exist for screenshots and are compiled out of production builds (`import.meta.env.DEV`).
-- Sample prices are deterministic (seeded) so screenshots are reproducible.
+- `rusqlite` with the bundled SQLite (no system dependency) over `sqlx`; synchronous DB access behind a mutex, network work done without holding the lock.
+- `reqwest` 0.12 with `rustls-tls` (ring) instead of 0.13, whose default rustls backend (aws-lc-rs) can need extra native build tools on Windows.
+- `keyring` 3 with `windows-native` (stable, well-known API) instead of the redesigned 4.x.
+- Wishlist rows store the skin JSON the UI showed, so the list still renders if the catalogue is replaced.
+- The service layer keeps a browser/localStorage fallback so `npm run dev` and tests work without Tauri.
+- Sign-out also resets the Discord prompt so a new account sees onboarding again.
 
 ## Next actions
 
-1. Owner reviews the screenshots and signs off on the look (or lists changes).
-2. Phase 3 – Foundation: SQLite with migrations, settings, Credential Manager key storage, Rust error handling, typed Tauri commands behind the existing service layer, first automated tests.
+1. Owner checks the installed app (Start menu: DotsCS2Inventory).
+2. Phase 4 – Steam sign-in (OpenID via loopback), profile, public inventory with caching, private-inventory message, inspect-link decoding.
