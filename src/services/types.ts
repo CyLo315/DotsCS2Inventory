@@ -84,6 +84,10 @@ export type InventoryItem = {
   stickers: AppliedSticker[];
   nameTag: string | null;
   inspectLink: string | null;
+  /** Collection name from Steam, e.g. "The Phoenix Collection". */
+  collection: string | null;
+  /** Agent side from Steam ("Terrorist" / "Counter-Terrorist"). */
+  team: string | null;
   acquiredAt: string | null;
   tradable: boolean;
   tradableAfter: string | null;
@@ -99,6 +103,8 @@ export type SteamItem = {
   itemType: string;
   typeTag: string | null;
   weapon: string | null;
+  collection?: string | null;
+  team?: string | null;
   exterior: string | null;
   rarity: Rarity;
   quality: string | null;
@@ -169,7 +175,17 @@ export type CatalogStatus = { skins: number; stickers: number; collections: numb
 /** A loadout slot holds an owned item or a market skin the user does not own yet. */
 export type Pick = { kind: "owned"; assetId: string } | { kind: "market"; skinId: string };
 
-export type LoadoutState = { budgetCents: number; initialized: boolean; picks: Record<string, Pick> };
+export type LoadoutState = {
+  id: number;
+  name: string;
+  budgetCents: number;
+  initialized: boolean;
+  picks: Record<string, Pick>;
+  /** Optional spending limit per slot, in cents. */
+  slotBudgets: Record<string, number>;
+};
+
+export type LoadoutSummary = { id: number; name: string; budgetCents: number; slotCount: number; updatedAt: string };
 
 export type CraftSlot = { slot: number; stickerId: string; scrape: number };
 

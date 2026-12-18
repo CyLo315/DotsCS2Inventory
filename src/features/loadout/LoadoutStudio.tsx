@@ -1,164 +1,265 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { catalogService, inventoryService, loadoutService, marketService } from "../../services";
 import { useService } from "../../services/useService";
-import type { CatalogSkin, InventoryItem, LoadoutState, Pick, Price } from "../../services/types";
+import type { CatalogSkin, InventoryItem, LoadoutState, LoadoutSummary, Pick } from "../../services/types";
 import { formatMoney, splitName } from "../../services/format";
-import { ItemArt, Loading, Modal, PageHeader, PriceTag, Segmented, Tag } from "../../components/ui";
+import { ItemArt, Loading, Modal, PageHeader, PriceTag, SampleBadge, Segmented, Tag } from "../../components/ui";
 import { Icon } from "../../components/Icon";
-import { GROUPS, SLOTS, type Side, type Slot } from "./slots";
+import { ALL_SLOTS, GROUPS, SLOTS, itemFits, skinFits, type Side, type Slot } from "./slots";
+import { compareLoadouts, resolvePick, summarize, type Resolved } from "./budget";
 
-type Picks = Record<string, Pick>;
-
-type Resolved = { skin: CatalogSkin; owned: boolean; price: Price | null; item?: InventoryItem; wear?: string };
-
-function fits(slot: Slot, skin: CatalogSkin) {
-  if (slot.category) return skin.category === slot.category;
-  return !!slot.weapons?.includes(skin.weaponId);
-}
+type NameDialog = { mode: "new" | "rename" | "duplicate"; value: string } | null;
 
 export function LoadoutStudio() {
   const inv = useService(() => inventoryService.getInventory(), []);
   const cat = useService(() => catalogService.getSkins(), []);
-  const [side, setSide] = useState<Side>("T");
+  const [list, setList] = useState<LoadoutSummary[]>([]);
   const [loadout, setLoadout] = useState<LoadoutState | null>(null);
-  const [saveError, setSaveError] = useState<string | null>(null);
+  const [mode, setMode] = useState<"edit" | "compare">("edit");
+  const [side, setSide] = useState<Side>("T");
+  const [editing, setEditing] = useState<Slot | null>(null);
+  const [dialog, setDialog] = useState<NameDialog>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  const report = (e: unknown) => setError(e instanceof Error ? e.message : String(e));
+  const reloadList = useCallback(() => loadoutService.list().then(setList).catch(report), []);
 
   useEffect(() => {
-    loadoutService.get().then(setLoadout).catch((e) => setSaveError(String(e.message ?? e)));
-  }, []);
+    reloadList();
+    loadoutService.get().then(setLoadout).catch(report);
+  }, [reloadList]);
 
-  const picks: Picks | undefined = loadout?.picks;
-  const budget = (loadout?.budgetCents ?? 150000) / 100;
-  const persist = (p: Promise<LoadoutState>) =>
-    p.then((l) => { setLoadout(l); setSaveError(null); }).catch((e) => setSaveError(e instanceof Error ? e.message : String(e)));
-  const setBudget = (value: number) => {
-    if (loadout) setLoadout({ ...loadout, budgetCents: Math.round(value * 100) });
-    loadoutService.setBudget(Math.round(value * 100)).catch((e) => setSaveError(String(e.message ?? e)));
-  };
-  const [editing, setEditing] = useState<Slot | null>(null);
+  const items = useMemo(() => inv.data ?? [], [inv.data]);
+  const catalog = useMemo(() => cat.data ?? [], [cat.data]);
 
-  // First visit: equip the most valuable owned item per slot, else the cheapest market skin.
+  // First visit: equip the most valuable owned item per slot, else the cheapest market idea.
   useEffect(() => {
     if (!loadout || loadout.initialized || !inv.data || !cat.data) return;
-    const auto: Picks = {};
-    for (const s of [...SLOTS.T, ...SLOTS.CT]) {
-      const best = inv.data.filter((i) => fits(s, i.skin)).sort((a, b) => b.prices.csfloat.amount - a.prices.csfloat.amount)[0];
+    const auto: Record<string, Pick> = {};
+    for (const s of ALL_SLOTS) {
+      const best = inv.data.filter((i) => itemFits(s, i)).sort((a, b) => b.prices.csfloat.amount - a.prices.csfloat.amount)[0];
       if (best) {
         auto[s.id] = { kind: "owned", assetId: best.assetId };
         continue;
       }
-      const cheapest = cat.data
-        .filter((k) => fits(s, k))
+      if (s.agent) continue;
+      const idea = cat.data
+        .filter((k) => skinFits(s, k))
         .map((k) => ({ k, l: marketService.cheapestFor(k.id) }))
         .filter((x) => x.l && x.l.price.amount < 400)
         .sort((a, b) => a.l!.price.amount - b.l!.price.amount)[0];
-      if (cheapest) auto[s.id] = { kind: "market", skinId: cheapest.k.id };
+      if (idea) auto[s.id] = { kind: "market", skinId: idea.k.id };
     }
-    persist(loadoutService.replace(auto));
-  }, [inv.data, cat.data, loadout]); // eslint-disable-line react-hooks/exhaustive-deps
+    loadoutService.replace(loadout.id, auto).then(setLoadout).then(reloadList).catch(report);
+  }, [inv.data, cat.data, loadout, reloadList]);
 
-  const resolve = (p: Pick | undefined): Resolved | null => {
-    if (!p) return null;
-    if (p.kind === "owned") {
-      const item = inv.data?.find((i) => i.assetId === p.assetId);
-      return item ? { skin: item.skin, owned: true, price: item.prices.csfloat, item, wear: item.wear ?? undefined } : null;
+  const resolveFor = useCallback(
+    (l: LoadoutState) =>
+      Object.fromEntries(ALL_SLOTS.map((s) => [s.id, resolvePick(s, l.picks[s.id], items, catalog, marketService.cheapestFor)])) as Record<string, Resolved | null>,
+    [items, catalog],
+  );
+  const resolved = useMemo(() => (loadout ? resolveFor(loadout) : {}), [loadout, resolveFor]);
+  const summary = useMemo(() => (loadout ? summarize(loadout, resolved) : null), [loadout, resolved]);
+
+  const act = async (p: Promise<LoadoutState | void>) => {
+    try {
+      setError(null);
+      const r = await p;
+      if (r) setLoadout(r);
+      await reloadList();
+    } catch (e) {
+      report(e);
     }
-    const skin = cat.data?.find((s) => s.id === p.skinId);
-    if (!skin) return null;
-    const l = marketService.cheapestFor(skin.id);
-    return { skin, owned: false, price: l?.price ?? null, wear: l?.wear };
   };
 
-  const slots = SLOTS[side];
-  const resolved = useMemo(() => Object.fromEntries(slots.map((s) => [s.id, resolve(picks?.[s.id])])), [slots, picks, inv.data, cat.data]); // eslint-disable-line react-hooks/exhaustive-deps
+  const select = (id: number) => act(loadoutService.get(id));
 
-  const toBuy = Object.values(resolved).filter((r): r is Resolved => !!r && !r.owned);
-  const cost = toBuy.reduce((s, r) => s + (r.price?.amount ?? 0), 0);
-  const ownedValue = Object.values(resolved).reduce((s, r) => s + (r && r.owned ? r.price?.amount ?? 0 : 0), 0);
-  const pct = Math.min(100, (cost / Math.max(budget, 1)) * 100);
+  const submitName = async () => {
+    if (!dialog || !loadout) return;
+    const name = dialog.value;
+    if (dialog.mode === "new") await act(loadoutService.create(name));
+    if (dialog.mode === "duplicate") await act(loadoutService.duplicate(loadout.id, name));
+    if (dialog.mode === "rename") await act(loadoutService.rename(loadout.id, name).then(() => loadoutService.get(loadout.id)));
+    setDialog(null);
+  };
 
-  if (inv.loading || cat.loading || !loadout) return <div className="page"><PageHeader title="Loadout Studio" /><Loading /></div>;
+  const remove = async () => {
+    if (!loadout || !confirm(`Delete the loadout "${loadout.name}"? This cannot be undone.`)) return;
+    try {
+      await loadoutService.remove(loadout.id);
+      setLoadout(await loadoutService.get());
+      await reloadList();
+    } catch (e) {
+      report(e);
+    }
+  };
+
+  if (inv.loading || cat.loading || !loadout || !summary) return <div className="page"><PageHeader title="Loadout Studio" /><Loading /></div>;
 
   return (
     <div className="page">
       <PageHeader
         title="Loadout Studio"
-        subtitle="Plan your CS2 loadout per side with owned skins and market picks."
+        sample={false}
+        subtitle="Plan T and CT loadouts with your own skins and market ideas."
         actions={
-          <Segmented
-            value={side}
-            onChange={setSide}
-            options={[
-              { value: "T", label: <span className="side side--t">Terrorist</span> },
-              { value: "CT", label: <span className="side side--ct">Counter-Terrorist</span> },
-            ]}
-          />
+          <>
+            <SampleBadge label="Sample prices" />
+            <Segmented
+              value={mode}
+              onChange={setMode}
+              options={[
+                { value: "edit", label: "Edit" },
+                { value: "compare", label: "Compare" },
+              ]}
+            />
+          </>
         }
       />
 
-      <section className="budget">
-        <div className="budget__nums">
-          <div><span className="label">To buy ({toBuy.length})</span><strong>{formatMoney(cost)}</strong></div>
-          <div><span className="label">Owned on this side</span><strong>{formatMoney(ownedValue)}</strong></div>
-          <label className="budget__input">
-            <span className="label">Budget</span>
-            <input type="number" min={0} step={50} value={budget} onChange={(e) => setBudget(Number(e.target.value) || 0)} />
-          </label>
-        </div>
-        <div className={`budget__bar ${cost > budget ? "is-over" : ""}`}>
-          <span style={{ width: `${pct}%` }} />
-        </div>
-        <small className="muted">{cost > budget ? `${formatMoney(cost - budget)} over budget` : `${formatMoney(budget - cost)} left`} · cheapest sample listings across Steam and CSFloat</small>
-      </section>
-      {saveError && <p className="form-error">Could not save the loadout: {saveError}</p>}
-
-      <div className={`loadout loadout--${side.toLowerCase()}`}>
-        {GROUPS.map((g) => {
-          const groupSlots = slots.filter((s) => s.group === g);
-          return (
-            <section key={g} className={`loadout__group loadout__group--${g.replace(/\s/g, "-").toLowerCase()}`}>
-              <h3>{g}</h3>
-              <div className="loadout__slots">
-                {groupSlots.map((s) => {
-                  const r = resolved[s.id];
-                  return (
-                    <button key={s.id} className={`slot ${r ? "is-filled" : ""}`} onClick={() => setEditing(s)} style={r ? { ["--rarity" as string]: r.skin.rarity.color } : undefined}>
-                      <span className="slot__label">{s.label}</span>
-                      {r ? (
-                        <>
-                          <ItemArt src={r.skin.image} alt={r.skin.name} rarity={r.skin.rarity} size="sm" />
-                          <span className="slot__name">{splitName(r.skin.name).finish || r.skin.name}</span>
-                          <span className="slot__meta">
-                            {r.owned ? <Tag tone="ok">Owned</Tag> : <Tag tone="accent">Not owned</Tag>}
-                            {r.price && <PriceTag price={r.price} compact />}
-                          </span>
-                        </>
-                      ) : (
-                        <span className="slot__empty"><Icon name="plus" />Default</span>
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-          );
-        })}
+      <div className="loadout-bar">
+        <select value={loadout.id} onChange={(e) => select(Number(e.target.value))} aria-label="Loadout">
+          {list.map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+        </select>
+        <button className="btn btn--ghost" onClick={() => setDialog({ mode: "new", value: "New loadout" })}><Icon name="plus" size={15} />New</button>
+        <button className="btn btn--ghost" onClick={() => setDialog({ mode: "rename", value: loadout.name })}>Rename</button>
+        <button className="btn btn--ghost" onClick={() => setDialog({ mode: "duplicate", value: `${loadout.name} (copy)` })}>Duplicate</button>
+        <button className="btn btn--ghost" onClick={remove} disabled={list.length <= 1}><Icon name="trash" size={15} />Delete</button>
+        <span className="loadout-bar__spacer" />
+        <Segmented
+          value={side}
+          onChange={setSide}
+          options={[
+            { value: "T", label: <span className="side side--t">Terrorist</span> },
+            { value: "CT", label: <span className="side side--ct">Counter-Terrorist</span> },
+          ]}
+        />
       </div>
+      {error && <p className="form-error">{error}</p>}
+
+      {mode === "compare" ? (
+        <LoadoutCompare current={loadout} list={list} side={side} resolveFor={resolveFor} />
+      ) : (
+        <>
+          <div className="loadout-top">
+            <BudgetPanel loadout={loadout} summary={summary} onBudget={(usd) => act(loadoutService.setBudget(loadout.id, usd * 100).then(() => loadoutService.get(loadout.id)))} />
+            <MissingPanel summary={summary} />
+          </div>
+
+          <div className={`loadout loadout--${side.toLowerCase()}`}>
+            {GROUPS.map((g) => {
+              const groupSlots = SLOTS[side].filter((s) => s.group === g);
+              return (
+                <section key={g} className={`loadout__group loadout__group--${g.replace(/\s/g, "-").toLowerCase()}`}>
+                  <h3>{g}</h3>
+                  <div className="loadout__slots">
+                    {groupSlots.map((s) => (
+                      <SlotCard key={s.id} slot={s} r={resolved[s.id]} over={summary.slotOverBudget[s.id]} limit={loadout.slotBudgets[s.id]} onClick={() => setEditing(s)} />
+                    ))}
+                  </div>
+                </section>
+              );
+            })}
+          </div>
+        </>
+      )}
 
       {editing && (
         <SlotPicker
           slot={editing}
-          owned={(inv.data ?? []).filter((i) => fits(editing, i.skin))}
-          market={(cat.data ?? []).filter((s) => fits(editing, s))}
-          current={picks?.[editing.id]}
+          owned={items.filter((i) => itemFits(editing, i))}
+          market={catalog.filter((s) => skinFits(editing, s))}
+          current={loadout.picks[editing.id]}
+          slotBudget={loadout.slotBudgets[editing.id]}
           onPick={(p) => {
-            persist(loadoutService.setSlot(editing.id, p ?? null));
+            act(loadoutService.setSlot(loadout.id, editing.id, p ?? null));
             setEditing(null);
           }}
+          onSlotBudget={(usd) => act(loadoutService.setSlotBudget(loadout.id, editing.id, usd === null ? null : usd * 100))}
           onClose={() => setEditing(null)}
         />
       )}
+
+      {dialog && (
+        <Modal title={dialog.mode === "new" ? "New loadout" : dialog.mode === "rename" ? "Rename loadout" : "Duplicate loadout"} onClose={() => setDialog(null)}>
+          <input autoFocus maxLength={60} value={dialog.value} onChange={(e) => setDialog({ ...dialog, value: e.target.value })} onKeyDown={(e) => e.key === "Enter" && submitName()} />
+          <div className="modal__foot">
+            <button className="btn btn--ghost" onClick={() => setDialog(null)}>Cancel</button>
+            <button className="btn btn--primary" onClick={submitName} disabled={!dialog.value.trim()}>Save</button>
+          </div>
+        </Modal>
+      )}
     </div>
+  );
+}
+
+function SlotCard({ slot, r, over, limit, onClick }: { slot: Slot; r: Resolved | null; over?: { limit: number; cost: number }; limit?: number; onClick: () => void }) {
+  return (
+    <button className={`slot ${r ? "is-filled" : ""} ${over ? "is-over" : ""}`} onClick={onClick} style={r ? { ["--rarity" as string]: r.skin.rarity.color } : undefined}>
+      <span className="slot__label">{slot.label}</span>
+      {r ? (
+        <>
+          <ItemArt src={r.skin.image} alt={r.skin.name} rarity={r.skin.rarity} size="sm" />
+          <span className="slot__name">{splitName(r.skin.name).finish || r.skin.name}</span>
+          <span className="slot__meta">
+            {r.owned ? <Tag tone="ok">Owned</Tag> : <Tag tone="accent">Not owned</Tag>}
+            {r.price && <PriceTag price={r.price} compact />}
+          </span>
+          {over && <span className="slot__warn">Over slot budget ({formatMoney(over.limit)} USD)</span>}
+        </>
+      ) : (
+        <span className="slot__empty"><Icon name="plus" />{slot.agent ? "None" : "Default"}</span>
+      )}
+      {limit !== undefined && !over && <span className="slot__limit">Limit {formatMoney(limit / 100)} USD</span>}
+    </button>
+  );
+}
+
+function BudgetPanel({ loadout, summary, onBudget }: { loadout: LoadoutState; summary: ReturnType<typeof summarize>; onBudget: (usd: number) => void }) {
+  const [value, setValue] = useState(String(loadout.budgetCents / 100));
+  useEffect(() => setValue(String(loadout.budgetCents / 100)), [loadout.id, loadout.budgetCents]);
+  const pct = Math.min(100, (summary.toBuyCost / Math.max(summary.budget, 1)) * 100);
+  return (
+    <section className="budget">
+      <div className="budget__nums">
+        <div><span className="label">Total value</span><strong>{formatMoney(summary.totalValue)} USD</strong></div>
+        <div><span className="label">You own</span><strong>{formatMoney(summary.ownedValue)} USD</strong></div>
+        <div><span className="label">To buy ({summary.missing.length})</span><strong>{formatMoney(summary.toBuyCost)} USD</strong></div>
+        <label className="budget__input">
+          <span className="label">Total budget (USD)</span>
+          <input type="number" min={0} step={50} value={value} onChange={(e) => setValue(e.target.value)} onBlur={() => onBudget(Number(value) || 0)} onKeyDown={(e) => e.key === "Enter" && onBudget(Number(value) || 0)} />
+        </label>
+      </div>
+      <div className={`budget__bar ${summary.overBudget ? "is-over" : ""}`}>
+        <span style={{ width: `${pct}%` }} />
+      </div>
+      <small className="muted">
+        {summary.overBudget ? `${formatMoney(-summary.remaining)} USD over budget` : `${formatMoney(summary.remaining)} USD left`} · both sides · sample prices (cheapest sample listing), not real market data
+      </small>
+    </section>
+  );
+}
+
+function MissingPanel({ summary }: { summary: ReturnType<typeof summarize> }) {
+  return (
+    <section className="panel missing">
+      <div className="panel__head"><h2>Missing purchases</h2><span className="muted">{summary.missing.length} items</span></div>
+      {summary.missing.length === 0 ? (
+        <p className="muted">Everything in this loadout is already in your inventory.</p>
+      ) : (
+        <ol className="missing__list">
+          {summary.missing.map((m) => (
+            <li key={m.resolved.slot.id} className={m.withinBudget ? "" : "is-over"}>
+              <span className="missing__side">{m.resolved.slot.side}</span>
+              <span className="missing__name">{m.resolved.skin.name}</span>
+              <span className="mono">{m.resolved.price ? `${formatMoney(m.cost)} USD` : "no price"}</span>
+              <small>{m.withinBudget ? `${formatMoney(m.cumulative)} total` : "over budget"}</small>
+            </li>
+          ))}
+        </ol>
+      )}
+      <small className="muted">Prices are SAMPLE data until live market prices arrive.</small>
+    </section>
   );
 }
 
@@ -167,50 +268,147 @@ function SlotPicker({
   owned,
   market,
   current,
+  slotBudget,
   onPick,
+  onSlotBudget,
   onClose,
 }: {
   slot: Slot;
   owned: InventoryItem[];
   market: CatalogSkin[];
   current?: Pick;
+  slotBudget?: number;
   onPick: (p: Pick | undefined) => void;
+  onSlotBudget: (usd: number | null) => void;
   onClose: () => void;
 }) {
+  const [q, setQ] = useState("");
+  const [limit, setLimit] = useState(slotBudget !== undefined ? String(slotBudget / 100) : "");
   const ownedSkinIds = new Set(owned.map((o) => o.skin.id));
-  const notOwned = market.filter((s) => !ownedSkinIds.has(s.id));
+  const match = (name: string) => name.toLowerCase().includes(q.trim().toLowerCase());
+  const ownedShown = owned.filter((i) => match(i.marketHashName || i.skin.name));
+  const ideas = market.filter((s) => !ownedSkinIds.has(s.id) && match(s.name));
+  const shown = ideas.slice(0, 60);
+  const saveLimit = () => onSlotBudget(limit.trim() === "" ? null : Math.max(0, Number(limit) || 0));
   return (
-    <Modal title={`Choose: ${slot.label}`} onClose={onClose} wide>
-      <h4 className="picker__h">In your inventory</h4>
+    <Modal title={`${slot.side} · ${slot.label}`} onClose={onClose} wide>
+      <div className="picker__top">
+        <input placeholder="Search skins" value={q} onChange={(e) => setQ(e.target.value)} />
+        <label className="picker__limit">
+          <span className="label">Slot budget (USD)</span>
+          <input type="number" min={0} placeholder="No limit" value={limit} onChange={(e) => setLimit(e.target.value)} onBlur={saveLimit} onKeyDown={(e) => e.key === "Enter" && saveLimit()} />
+        </label>
+      </div>
+      <h4 className="picker__h">In your inventory <Tag tone="ok">Owned</Tag></h4>
       <div className="picker">
-        {owned.length === 0 && <p className="muted">No owned skins for this slot.</p>}
-        {owned.map((i) => (
+        {ownedShown.length === 0 && <p className="muted">{slot.agent ? "No agents for this side in your inventory." : "No owned skins for this slot."}</p>}
+        {ownedShown.map((i) => (
           <button key={i.assetId} className={`picker__item ${current?.kind === "owned" && current.assetId === i.assetId ? "is-on" : ""}`} onClick={() => onPick({ kind: "owned", assetId: i.assetId })}>
             <ItemArt src={i.skin.image} alt={i.skin.name} rarity={i.skin.rarity} size="sm" />
-            <span>{i.skin.name}</span>
-            <small>{i.wear}</small>
+            <span>{i.marketHashName || i.skin.name}</span>
+            <small>{i.float !== null ? `Float ${i.float.toFixed(4)}` : i.wear ?? ""}</small>
             <PriceTag price={i.prices.csfloat} compact />
           </button>
         ))}
       </div>
-      <h4 className="picker__h">From the market <Tag tone="accent">Not owned</Tag></h4>
-      <div className="picker">
-        {notOwned.length === 0 && <p className="muted">No other skins for this slot in the sample catalog.</p>}
-        {notOwned.map((s) => {
-          const l = marketService.cheapestFor(s.id);
-          return (
-            <button key={s.id} className={`picker__item ${current?.kind === "market" && current.skinId === s.id ? "is-on" : ""}`} onClick={() => onPick({ kind: "market", skinId: s.id })}>
-              <ItemArt src={s.image} alt={s.name} rarity={s.rarity} size="sm" />
-              <span>{s.name}</span>
-              <small>{l ? `from ${l.wear}` : "no listing"}</small>
-              {l && <PriceTag price={l.price} compact />}
-            </button>
-          );
-        })}
-      </div>
+      {!slot.agent && (
+        <>
+          <h4 className="picker__h">
+            Market ideas <Tag tone="accent">Not owned</Tag>
+            <span className="muted">{ideas.length > shown.length ? `showing ${shown.length} of ${ideas.length}, search to narrow` : ""}</span>
+          </h4>
+          <div className="picker">
+            {shown.length === 0 && <p className="muted">No other skins for this slot.</p>}
+            {shown.map((s) => {
+              const l = marketService.cheapestFor(s.id);
+              return (
+                <button key={s.id} className={`picker__item ${current?.kind === "market" && current.skinId === s.id ? "is-on" : ""}`} onClick={() => onPick({ kind: "market", skinId: s.id })}>
+                  <ItemArt src={s.image} alt={s.name} rarity={s.rarity} size="sm" />
+                  <span>{s.name}</span>
+                  <small>{l ? `from ${l.wear}` : "no sample price yet"}</small>
+                  {l && <PriceTag price={l.price} compact />}
+                </button>
+              );
+            })}
+          </div>
+        </>
+      )}
       <div className="modal__foot">
-        <button className="btn btn--ghost" onClick={() => onPick(undefined)}>Use default weapon</button>
+        <button className="btn btn--ghost" onClick={() => onPick(undefined)}>{slot.agent ? "No agent" : "Use default weapon"}</button>
       </div>
     </Modal>
+  );
+}
+
+function LoadoutCompare({
+  current,
+  list,
+  side,
+  resolveFor,
+}: {
+  current: LoadoutState;
+  list: LoadoutSummary[];
+  side: Side;
+  resolveFor: (l: LoadoutState) => Record<string, Resolved | null>;
+}) {
+  const [otherId, setOtherId] = useState<number | null>(list.find((l) => l.id !== current.id)?.id ?? null);
+  const [other, setOther] = useState<LoadoutState | null>(null);
+  useEffect(() => {
+    if (otherId !== null) loadoutService.get(otherId).then(setOther).catch(() => setOther(null));
+  }, [otherId]);
+
+  if (list.length < 2 || otherId === null) {
+    return <div className="empty"><strong>Create a second loadout to compare</strong><span>Use New or Duplicate above.</span></div>;
+  }
+  if (!other) return <Loading />;
+
+  const left = resolveFor(current);
+  const right = resolveFor(other);
+  const rows = compareLoadouts(left, right, side);
+  const sl = summarize(current, left, [side]);
+  const sr = summarize(other, right, [side]);
+  const cell = (r: Resolved | null) =>
+    r ? (
+      <div className="cmp__cell">
+        <ItemArt src={r.skin.image} alt={r.skin.name} rarity={r.skin.rarity} size="sm" />
+        <div>
+          <span>{r.skin.name}</span>
+          <span className="cmp__tags">{r.owned ? <Tag tone="ok">Owned</Tag> : <Tag tone="accent">Not owned</Tag>}{r.price && <PriceTag price={r.price} compact />}</span>
+        </div>
+      </div>
+    ) : (
+      <span className="muted">Default</span>
+    );
+
+  return (
+    <div className="cmp">
+      <table className="cmp__table">
+        <thead>
+          <tr>
+            <th>Slot</th>
+            <th>{current.name}</th>
+            <th>
+              <select value={otherId} onChange={(e) => setOtherId(Number(e.target.value))} aria-label="Compare with">
+                {list.filter((l) => l.id !== current.id).map((l) => <option key={l.id} value={l.id}>{l.name}</option>)}
+              </select>
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.slot.id} className={r.same ? "" : "is-diff"}>
+              <td className="cmp__slot">{r.slot.label}</td>
+              <td>{cell(r.left)}</td>
+              <td>{cell(r.right)}</td>
+            </tr>
+          ))}
+          <tr className="cmp__total">
+            <td>{side} side totals (USD, sample)</td>
+            <td>Owned {formatMoney(sl.ownedValue)} · to buy {formatMoney(sl.toBuyCost)}</td>
+            <td>Owned {formatMoney(sr.ownedValue)} · to buy {formatMoney(sr.toBuyCost)}</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
   );
 }

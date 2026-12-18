@@ -78,6 +78,8 @@ function buildInventory(): InventoryItem[] {
       stickers: isWeapon && skin.category !== "Knives" ? randomStickers(rng, 4) : [],
       nameTag: null,
       inspectLink: null,
+      collection: null,
+      team: null,
       acquiredAt: daysAgo(rng.int(3, 900)),
       tradable: !tradableAfter,
       tradableAfter,

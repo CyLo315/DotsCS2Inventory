@@ -9,6 +9,7 @@ import type {
   Currency,
   DiscordStatus,
   LoadoutState,
+  LoadoutSummary,
   MarketFilters,
   MarketListing,
   Pick,
@@ -183,46 +184,138 @@ export const marketService = {
 
 // ---------- Loadouts ----------
 
-type RustLoadout = { id: number; name: string; budgetCents: number; initialized: boolean; slots: { slotId: string; pick: Pick }[] };
-const LOADOUT_KEY = "dots.loadout.v2";
-const EMPTY_LOADOUT: LoadoutState = { budgetCents: 150000, initialized: false, picks: {} };
+type RustLoadout = {
+  id: number;
+  name: string;
+  budgetCents: number;
+  initialized: boolean;
+  slots: { slotId: string; pick: Pick }[];
+  slotBudgets: { slotId: string; budgetCents: number }[];
+};
 
 const fromRustLoadout = (l: RustLoadout): LoadoutState => ({
+  id: l.id,
+  name: l.name,
   budgetCents: l.budgetCents,
   initialized: l.initialized,
   picks: Object.fromEntries(l.slots.map((s) => [s.slotId, s.pick])),
+  slotBudgets: Object.fromEntries(l.slotBudgets.map((s) => [s.slotId, s.budgetCents])),
 });
 
-function updateLocalLoadout(f: (l: LoadoutState) => LoadoutState): LoadoutState {
-  const next = f(readJson<LoadoutState>(LOADOUT_KEY) ?? EMPTY_LOADOUT);
-  writeJson(LOADOUT_KEY, next);
+// Browser fallback: all loadouts in one localStorage entry.
+const LOADOUTS_KEY = "dots.loadouts.v3";
+type LocalLoadouts = { nextId: number; items: LoadoutState[] };
+
+function readLocal(): LocalLoadouts {
+  const stored = readJson<LocalLoadouts>(LOADOUTS_KEY);
+  if (stored?.items.length) return stored;
+  return { nextId: 2, items: [{ id: 1, name: "Main", budgetCents: 150000, initialized: false, picks: {}, slotBudgets: {} }] };
+}
+
+function updateLocal(id: number, f: (l: LoadoutState) => LoadoutState): LoadoutState {
+  const all = readLocal();
+  const current = all.items.find((l) => l.id === id);
+  if (!current) throw new Error("Loadout not found");
+  const next = f(current);
+  writeJson(LOADOUTS_KEY, { ...all, items: all.items.map((l) => (l.id === id ? next : l)) });
   return next;
 }
 
+function validName(name: string) {
+  const n = name.trim();
+  if (!n || n.length > 60) throw new Error("Loadout name must be 1 to 60 characters");
+  return n;
+}
+
 export const loadoutService = {
-  async get(): Promise<LoadoutState> {
-    if (!isTauri()) return readJson<LoadoutState>(LOADOUT_KEY) ?? EMPTY_LOADOUT;
-    return fromRustLoadout(await call<RustLoadout>("loadout_get"));
+  async list(): Promise<LoadoutSummary[]> {
+    if (isTauri()) return call<LoadoutSummary[]>("loadout_list");
+    return readLocal().items.map((l) => ({ id: l.id, name: l.name, budgetCents: l.budgetCents, slotCount: Object.keys(l.picks).length, updatedAt: "" }));
   },
-  async setSlot(slotId: string, pick: Pick | null): Promise<LoadoutState> {
-    if (!isTauri()) {
-      return updateLocalLoadout((l) => {
-        const picks = { ...l.picks };
-        if (pick) picks[slotId] = pick;
-        else delete picks[slotId];
-        return { ...l, initialized: true, picks };
-      });
+  /** A loadout by id, or the first one when no id is given. */
+  async get(id?: number): Promise<LoadoutState> {
+    if (isTauri()) return fromRustLoadout(await call<RustLoadout>("loadout_get", { loadoutId: id ?? null }));
+    const all = readLocal().items;
+    const l = id === undefined ? all[0] : all.find((x) => x.id === id);
+    if (!l) throw new Error("Loadout not found");
+    return l;
+  },
+  async create(name: string): Promise<LoadoutState> {
+    if (isTauri()) return fromRustLoadout(await call<RustLoadout>("loadout_create", { name }));
+    const all = readLocal();
+    const l: LoadoutState = { id: all.nextId, name: validName(name), budgetCents: 150000, initialized: true, picks: {}, slotBudgets: {} };
+    writeJson(LOADOUTS_KEY, { nextId: all.nextId + 1, items: [...all.items, l] });
+    return l;
+  },
+  async rename(id: number, name: string) {
+    if (isTauri()) return void (await call("loadout_rename", { loadoutId: id, name }));
+    updateLocal(id, (l) => ({ ...l, name: validName(name) }));
+  },
+  async duplicate(id: number, name: string): Promise<LoadoutState> {
+    if (isTauri()) return fromRustLoadout(await call<RustLoadout>("loadout_duplicate", { loadoutId: id, name }));
+    const all = readLocal();
+    const src = all.items.find((l) => l.id === id);
+    if (!src) throw new Error("Loadout not found");
+    const copy = { ...src, id: all.nextId, name: validName(name), picks: { ...src.picks }, slotBudgets: { ...src.slotBudgets } };
+    writeJson(LOADOUTS_KEY, { nextId: all.nextId + 1, items: [...all.items, copy] });
+    return copy;
+  },
+  async remove(id: number) {
+    if (isTauri()) return void (await call("loadout_delete", { loadoutId: id }));
+    const all = readLocal();
+    if (all.items.length <= 1) throw new Error("Keep at least one loadout");
+    writeJson(LOADOUTS_KEY, { ...all, items: all.items.filter((l) => l.id !== id) });
+  },
+  async setSlot(id: number, slotId: string, pick: Pick | null): Promise<LoadoutState> {
+    if (isTauri()) return fromRustLoadout(await call<RustLoadout>("loadout_set_slot", { loadoutId: id, slotId, pick }));
+    return updateLocal(id, (l) => {
+      const picks = { ...l.picks };
+      if (pick) picks[slotId] = pick;
+      else delete picks[slotId];
+      return { ...l, initialized: true, picks };
+    });
+  },
+  async replace(id: number, picks: Record<string, Pick>): Promise<LoadoutState> {
+    if (isTauri()) {
+      const slots = Object.entries(picks).map(([slotId, pick]) => ({ slotId, pick }));
+      return fromRustLoadout(await call<RustLoadout>("loadout_replace", { loadoutId: id, slots }));
     }
-    return fromRustLoadout(await call<RustLoadout>("loadout_set_slot", { slotId, pick }));
+    return updateLocal(id, (l) => ({ ...l, initialized: true, picks }));
   },
-  async replace(picks: Record<string, Pick>): Promise<LoadoutState> {
-    if (!isTauri()) return updateLocalLoadout((l) => ({ ...l, initialized: true, picks }));
-    const slots = Object.entries(picks).map(([slotId, pick]) => ({ slotId, pick }));
-    return fromRustLoadout(await call<RustLoadout>("loadout_replace", { slots }));
+  async setBudget(id: number, budgetCents: number) {
+    const cents = Math.max(0, Math.round(budgetCents));
+    if (isTauri()) return void (await call("loadout_set_budget", { loadoutId: id, budgetCents: cents }));
+    updateLocal(id, (l) => ({ ...l, budgetCents: cents }));
   },
-  async setBudget(budgetCents: number) {
-    if (!isTauri()) return void updateLocalLoadout((l) => ({ ...l, budgetCents }));
-    await call("loadout_set_budget", { budgetCents: Math.round(budgetCents) });
+  /** Sets (or clears with null) the spending limit for one slot. */
+  async setSlotBudget(id: number, slotId: string, budgetCents: number | null): Promise<LoadoutState> {
+    const cents = budgetCents === null ? null : Math.max(0, Math.round(budgetCents));
+    if (isTauri()) return fromRustLoadout(await call<RustLoadout>("loadout_set_slot_budget", { loadoutId: id, slotId, budgetCents: cents }));
+    return updateLocal(id, (l) => {
+      const slotBudgets = { ...l.slotBudgets };
+      if (cents === null) delete slotBudgets[slotId];
+      else slotBudgets[slotId] = cents;
+      return { ...l, slotBudgets };
+    });
+  },
+};
+
+// ---------- Settings for UI state ----------
+
+const FILTERS_KEY = "dots.inventory-filters.v1";
+
+export const uiSettingsService = {
+  async getInventoryFilters<T extends object>(): Promise<Partial<T> | null> {
+    try {
+      const raw = isTauri() ? await call<string | null>("settings_get", { key: "inventory_filters" }) : JSON.stringify(readJson(FILTERS_KEY));
+      return raw ? (JSON.parse(raw) as Partial<T>) : null;
+    } catch {
+      return null;
+    }
+  },
+  async setInventoryFilters(filters: object) {
+    if (isTauri()) return void (await call("settings_set", { key: "inventory_filters", value: JSON.stringify(filters) }));
+    writeJson(FILTERS_KEY, filters);
   },
 };
 

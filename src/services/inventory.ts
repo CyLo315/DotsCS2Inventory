@@ -79,6 +79,8 @@ export function toInventoryItem(s: SteamItem): InventoryItem {
     stickers,
     nameTag: s.nameTag,
     inspectLink: s.inspectLink,
+    collection: s.collection ?? null,
+    team: s.team ?? null,
     acquiredAt: null,
     tradable: s.tradable,
     tradableAfter: null,

@@ -38,15 +38,30 @@ describe("browser fallback (no Tauri)", () => {
     expect(invoke).not.toHaveBeenCalled();
   });
 
-  it("persists loadout picks in localStorage", async () => {
-    expect((await loadoutService.get()).initialized).toBe(false);
-    await loadoutService.setSlot("t-r2", { kind: "market", skinId: ak.id });
-    await loadoutService.setBudget(250000);
-    const l = await loadoutService.get();
+  it("persists loadouts in localStorage: picks, budgets, rename, duplicate, delete", async () => {
+    const main = await loadoutService.get();
+    expect(main.initialized).toBe(false);
+    await loadoutService.setSlot(main.id, "t-r2", { kind: "market", skinId: ak.id });
+    await loadoutService.setBudget(main.id, 250000);
+    await loadoutService.setSlotBudget(main.id, "t-r2", 5000);
+    let l = await loadoutService.get(main.id);
     expect(l.picks["t-r2"]).toEqual({ kind: "market", skinId: ak.id });
     expect(l.budgetCents).toBe(250000);
-    await loadoutService.setSlot("t-r2", null);
-    expect((await loadoutService.get()).picks["t-r2"]).toBeUndefined();
+    expect(l.slotBudgets).toEqual({ "t-r2": 5000 });
+
+    const copy = await loadoutService.duplicate(main.id, "Budget build");
+    expect(copy.picks).toEqual(l.picks);
+    await loadoutService.rename(copy.id, "Cheap");
+    await loadoutService.setSlot(copy.id, "t-r2", null);
+    expect((await loadoutService.get(copy.id)).picks["t-r2"]).toBeUndefined();
+    expect((await loadoutService.get(main.id)).picks["t-r2"]).toBeDefined();
+    expect((await loadoutService.list()).map((x) => x.name)).toEqual(["Main", "Cheap"]);
+
+    await loadoutService.remove(copy.id);
+    await expect(loadoutService.remove(main.id)).rejects.toThrow("Keep at least one loadout");
+    await expect(loadoutService.create("   ")).rejects.toThrow();
+    l = await loadoutService.setSlotBudget(main.id, "t-r2", null);
+    expect(l.slotBudgets).toEqual({});
   });
 
   it("ignores duplicate wishlist entries and supports update/remove", async () => {
@@ -133,14 +148,21 @@ describe("desktop app (Tauri commands)", () => {
     expect(fallback.data.length).toBeGreaterThan(10);
   });
 
-  it("converts loadout slots and budget", async () => {
-    invoke.mockResolvedValueOnce({ id: 1, name: "Main", budgetCents: 99900, initialized: true, slots: [{ slotId: "ct-r1", pick: { kind: "owned", assetId: "a1" } }] });
-    const l = await loadoutService.setSlot("ct-r1", { kind: "owned", assetId: "a1" });
-    expect(invoke).toHaveBeenCalledWith("loadout_set_slot", { slotId: "ct-r1", pick: { kind: "owned", assetId: "a1" } });
-    expect(l).toEqual({ budgetCents: 99900, initialized: true, picks: { "ct-r1": { kind: "owned", assetId: "a1" } } });
+  it("converts loadouts and passes the loadout id", async () => {
+    const rust = { id: 3, name: "Main", budgetCents: 99900, initialized: true, slots: [{ slotId: "ct-r1", pick: { kind: "owned", assetId: "a1" } }], slotBudgets: [{ slotId: "ct-r1", budgetCents: 500 }] };
+    invoke.mockResolvedValueOnce(rust);
+    const l = await loadoutService.setSlot(3, "ct-r1", { kind: "owned", assetId: "a1" });
+    expect(invoke).toHaveBeenCalledWith("loadout_set_slot", { loadoutId: 3, slotId: "ct-r1", pick: { kind: "owned", assetId: "a1" } });
+    expect(l).toEqual({ id: 3, name: "Main", budgetCents: 99900, initialized: true, picks: { "ct-r1": { kind: "owned", assetId: "a1" } }, slotBudgets: { "ct-r1": 500 } });
     invoke.mockResolvedValueOnce(undefined);
-    await loadoutService.setBudget(1234.4);
-    expect(invoke).toHaveBeenLastCalledWith("loadout_set_budget", { budgetCents: 1234 });
+    await loadoutService.setBudget(3, 1234.4);
+    expect(invoke).toHaveBeenLastCalledWith("loadout_set_budget", { loadoutId: 3, budgetCents: 1234 });
+    invoke.mockResolvedValueOnce(rust);
+    await loadoutService.duplicate(3, "Copy");
+    expect(invoke).toHaveBeenLastCalledWith("loadout_duplicate", { loadoutId: 3, name: "Copy" });
+    invoke.mockResolvedValueOnce(rust);
+    await loadoutService.setSlotBudget(3, "ct-r1", null);
+    expect(invoke).toHaveBeenLastCalledWith("loadout_set_slot_budget", { loadoutId: 3, slotId: "ct-r1", budgetCents: null });
   });
 
   it("stores wishlist targets in cents and attaches a sample price", async () => {
