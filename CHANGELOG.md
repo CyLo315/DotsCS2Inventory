@@ -2,6 +2,9 @@
 
 All notable changes to DotsCS2Inventory. Versions follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+- Licensed under GPL-3.0-or-later: `LICENSE`, package metadata, README and About page.
+
 ## [1.0.0] – 2026-12-18
 
 First production release for Windows 10/11 x64.

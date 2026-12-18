@@ -3,6 +3,8 @@ name = "dots-cs2-inventory"
 version = "1.0.0"
 description = "DotsCS2Inventory - read-only CS2 companion"
 authors = ["CyLo315"]
+license = "GPL-3.0-or-later"
+repository = "https://github.com/CyLo315/DotsCS2Inventory"
 edition = "2024"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html

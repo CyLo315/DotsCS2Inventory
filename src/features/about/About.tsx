@@ -3,7 +3,7 @@ import { call, isTauri } from "../../services/backend";
 import { openExternal } from "../../services/external";
 import { formatDate } from "../../services/format";
 import type { CatalogStatus } from "../../services/types";
-import { CSFLOAT_URL, CSGO_API_URL, DISCORD_INVITE_URL, STEAM_MARKET_URL } from "../../config/links";
+import { CSFLOAT_URL, CSGO_API_URL, DISCORD_INVITE_URL, REPO_URL, STEAM_MARKET_URL } from "../../config/links";
 import { PageHeader } from "../../components/ui";
 import { Icon } from "../../components/Icon";
 
@@ -58,6 +58,19 @@ export function About() {
           Not affiliated with or endorsed by Valve, Steam or CSFloat. Counter-Strike, CS2 and item artwork are trademarks and
           property of Valve Corporation.
         </p>
+      </section>
+
+      <section className="panel settings-block">
+        <div className="settings-block__head"><Icon name="list" /><h2>License</h2></div>
+        <p className="muted">
+          DotsCS2Inventory is free software under the GNU General Public License v3.0 or later (GPL-3.0-or-later). You may
+          use, study, share and change it; modified versions you distribute must also be GPL with their source code. It
+          comes with no warranty.
+        </p>
+        <div className="about__links">
+          <button className="link-btn" onClick={() => openExternal(`${REPO_URL}/blob/main/LICENSE`)}>Read the license<Icon name="external" size={13} /></button>
+          <button className="link-btn" onClick={() => openExternal(REPO_URL)}>Source code<Icon name="external" size={13} /></button>
+        </div>
       </section>
 
       <section className="panel settings-block">

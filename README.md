@@ -2,7 +2,7 @@
 
 CS2 companion desktop app for Windows. Read-only: it shows your inventory, plans loadouts, compares Steam Market and CSFloat prices, previews sticker crafts, finds colour-matched skins and tracks a wishlist with price alerts. It never trades, buys, sells or asks for your Steam password.
 
-**Version 1.0.0** · Windows 10/11 x64 · [User guide](docs/USER_GUIDE.md) · [Changelog](CHANGELOG.md) · [Project status](PROJECT_STATUS.md) · [Test report](docs/TEST_REPORT.md)
+**Version 1.0.0** · Windows 10/11 x64 · [User guide](docs/USER_GUIDE.md) · [Changelog](CHANGELOG.md) · [Project status](PROJECT_STATUS.md) · [Test report](docs/TEST_REPORT.md) · [GPL-3.0-or-later](LICENSE)
 
 ## Screens
 
@@ -127,3 +127,9 @@ docs/           user guide, matching method, test report, screenshots
 ## Data and credits
 
 Item names and images come from [ByMykel/CSGO-API](https://github.com/ByMykel/CSGO-API) (MIT). Item artwork belongs to Valve. Not affiliated with or endorsed by Valve, Steam or CSFloat.
+
+## License
+
+DotsCS2Inventory is free software, licensed under the [GNU General Public License v3.0 or later](LICENSE) (GPL-3.0-or-later). You may use, study, share and change it; if you distribute a modified version, it must also be under the GPL with its source code available. There is no warranty.
+
+Item data from ByMykel/CSGO-API is MIT-licensed; item artwork and the Counter-Strike name belong to Valve.

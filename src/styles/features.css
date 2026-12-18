@@ -478,3 +478,4 @@
 .about__list li { display: grid; grid-template-columns: 180px 1fr; gap: 12px; align-items: baseline; }
 .about__list .link-btn { display: inline-flex; align-items: center; gap: 5px; justify-self: start; }
 .about code { font-size: 12px; }
+.about__links { display: flex; gap: 18px; }
