@@ -70,7 +70,7 @@ describe("toInventoryItem", () => {
   });
 
   it("starts without prices instead of inventing them", () => {
-    expect(toInventoryItem(steamItem()).prices).toEqual({ steam: null, steamMedian: null, csfloat: null });
+    expect(toInventoryItem(steamItem()).prices).toEqual({ steam: null, steamMedian: null, csfloat: null, skinport: null });
   });
 
   it("strips quality and exterior from names", () => {

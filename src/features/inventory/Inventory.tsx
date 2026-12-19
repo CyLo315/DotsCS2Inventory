@@ -89,16 +89,20 @@ export function Inventory() {
   const set = (patch: Partial<InventoryFilters>) => setF((prev) => ({ ...prev, ...patch }));
 
   const updatePrices = async (items: InventoryItem[]) => {
-    const names = [...new Set(items.filter(isStale).map((i) => i.marketHashName))];
+    // Most valuable first, so the prices that matter most arrive first; unpriced items go last.
+    const byValue = [...items.filter(isStale)].sort((a, b) => itemValue(b) - itemValue(a));
+    const names = [...new Set(byValue.map((i) => i.marketHashName))];
     if (!names.length || priceRun.current) return;
     const run = { cancelled: false };
     priceRun.current = run;
     setPriceErrors([]);
-    setPriceProgress(`Updating prices 0 / ${names.length}`);
+    setPriceProgress(`Fast prices for ${names.length} items…`);
     const r = await priceService.refreshMany(names, {
       signal: run,
+      // Skinport answers for every item at once; show those before Steam's one-by-one updates.
+      onFastPrices: async () => setSnap(await inventoryService.reloadPrices()),
       onProgress: async (done, total) => {
-        setPriceProgress(`Updating prices ${done} / ${total}`);
+        setPriceProgress(`Steam prices ${done} / ${total}`);
         // Show prices as they arrive, every few items.
         if (done % 3 === 0 || done === total) setSnap(await inventoryService.reloadPrices());
       },
@@ -155,14 +159,14 @@ export function Inventory() {
         <PageHeader
           title="Inventory"
           sample={!desktop}
-          subtitle={snap ? `${items.length} of ${data.length} items · ${formatMoney(total)} USD market value (CSFloat lowest, else Steam lowest) · ${data.filter((i) => bestPrice(i.prices)).length} priced${data.some((i) => !i.marketable) ? ` · ${data.filter((i) => !i.marketable).length} not marketable` : ""} · all owned` : undefined}
+          subtitle={snap ? `${items.length} of ${data.length} items · ${formatMoney(total)} USD market value (CSFloat lowest, else Steam lowest, else Skinport lowest) · ${data.filter((i) => bestPrice(i.prices)).length} priced${data.some((i) => !i.marketable) ? ` · ${data.filter((i) => !i.marketable).length} not marketable` : ""} · all owned` : undefined}
           actions={
             <>
               {desktop && (
                 <span className="inv-status">
                   {!live && <SampleBadge label="Sample prices" />}
                   <small className="muted">{snap?.fetchedAt ? `Items from Steam · loaded ${timeAgo(snap.fetchedAt)}` : "Not loaded from Steam yet"}</small>
-                  <button className="btn" onClick={() => updatePrices(data)} disabled={!!priceProgress || !live} title="Asks Steam and CSFloat for items without a price or with prices older than 6 hours">
+                  <button className="btn" onClick={() => updatePrices(data)} disabled={!!priceProgress || !live} title="Fills every item from Skinport in one request, then asks Steam (most valuable first) and CSFloat for prices older than 6 hours">
                     {priceProgress ? <span className="spinner" /> : <Icon name="market" size={15} />}
                     {priceProgress ?? "Update prices"}
                   </button>

@@ -8,6 +8,7 @@ use reqwest::Url;
 use rusqlite::{params, Connection};
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
+use std::collections::HashMap;
 
 /// Prices younger than this are reused instead of asking the market again.
 pub const MAX_AGE_SECS: i64 = 6 * 60 * 60;
@@ -15,6 +16,8 @@ const STEAM_BACKOFF_KEY: &str = "steam_market_backoff_until";
 const CSFLOAT_BACKOFF_KEY: &str = "csfloat_backoff_until";
 const STEAM_BACKOFF_SECS: i64 = 30 * 60;
 const CSFLOAT_BACKOFF_SECS: i64 = 10 * 60;
+const SKINPORT_BACKOFF_KEY: &str = "skinport_backoff_until";
+const SKINPORT_BACKOFF_SECS: i64 = 10 * 60;
 const IMAGE_BASE: &str = "https://community.akamai.steamstatic.com/economy/image/";
 
 // ---------- Stored prices ----------
@@ -130,11 +133,60 @@ pub fn check_csfloat_backoff(conn: &Connection) -> AppResult<()> {
     Ok(())
 }
 
+pub fn check_skinport_backoff(conn: &Connection) -> AppResult<()> {
+    let s = backoff_remaining(conn, SKINPORT_BACKOFF_KEY)?;
+    if s > 0 {
+        return Err(AppError::new("rate_limited", format!("Skinport is limiting requests. Try again in {} min.", (s + 59) / 60)));
+    }
+    Ok(())
+}
+
 pub fn note_rate_limit(conn: &Connection, source: &str) -> AppResult<()> {
     match source {
         "steam" => start_backoff(conn, STEAM_BACKOFF_KEY, STEAM_BACKOFF_SECS),
+        "skinport" => start_backoff(conn, SKINPORT_BACKOFF_KEY, SKINPORT_BACKOFF_SECS),
         _ => start_backoff(conn, CSFLOAT_BACKOFF_KEY, CSFLOAT_BACKOFF_SECS),
     }
+}
+
+// ---------- Skinport (every CS2 item in one request) ----------
+
+#[derive(Deserialize)]
+struct SkinportItem {
+    market_hash_name: String,
+    #[serde(default)]
+    currency: Option<String>,
+    #[serde(default)]
+    min_price: Option<f64>,
+    #[serde(default)]
+    quantity: Option<i64>,
+}
+
+pub fn skinport_url(currency: &str) -> String {
+    format!("https://api.skinport.com/v1/items?app_id=730&currency={currency}&tradable=0")
+}
+
+/// Lowest Skinport listing per market hash name. Items without listings (no min_price) are left out.
+pub fn parse_skinport(json: &str, retrieved_at: &str) -> AppResult<HashMap<String, PriceEntry>> {
+    let items: Vec<SkinportItem> = serde_json::from_str(json).map_err(|_| AppError::new("bad_response", "Skinport sent an unexpected answer."))?;
+    Ok(items
+        .into_iter()
+        .filter_map(|i| {
+            let cents = (i.min_price? * 100.0).round() as i64;
+            (cents > 0).then(|| {
+                let entry = PriceEntry {
+                    market_hash_name: i.market_hash_name.clone(),
+                    source: "skinport".into(),
+                    price_type: "lowest listing".into(),
+                    currency: i.currency.unwrap_or_else(|| "USD".into()),
+                    amount_cents: cents,
+                    retrieved_at: retrieved_at.to_string(),
+                    volume: i.quantity,
+                };
+                (i.market_hash_name, entry)
+            })
+        })
+        .collect())
 }
 
 // ---------- Steam price overview ----------
@@ -549,5 +601,21 @@ mod tests {
         check_csfloat_backoff(&conn).unwrap();
         note_rate_limit(&conn, "csfloat").unwrap();
         assert_eq!(check_csfloat_backoff(&conn).unwrap_err().code, "rate_limited");
+    }
+
+    #[test]
+    fn parses_the_skinport_item_list() {
+        let json = r#"[
+          {"market_hash_name":"AK-47 | Safari Mesh (Minimal Wear)","currency":"USD","min_price":0.15,"quantity":252},
+          {"market_hash_name":"★ Karambit | Doppler (Factory New)","currency":"USD","min_price":null,"quantity":0},
+          {"market_hash_name":"Kilowatt Case","currency":"USD","min_price":0.155,"quantity":9776}
+        ]"#;
+        let m = parse_skinport(json, "2026-12-19T05:00:00Z").unwrap();
+        assert_eq!(m.len(), 2, "items without listings are skipped");
+        let ak = &m["AK-47 | Safari Mesh (Minimal Wear)"];
+        assert_eq!((ak.source.as_str(), ak.price_type.as_str(), ak.amount_cents, ak.volume), ("skinport", "lowest listing", 15, Some(252)));
+        assert_eq!(m["Kilowatt Case"].amount_cents, 16);
+        assert!(parse_skinport("{\"errors\":[]}", "x").is_err());
+        assert!(skinport_url("EUR").contains("currency=EUR"));
     }
 }

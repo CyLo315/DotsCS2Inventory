@@ -9,7 +9,7 @@ import { Icon } from "../../components/Icon";
 import { useSession } from "../../app/session";
 import { openExternal } from "../../services/external";
 import { DISCORD_INVITE_URL } from "../../config/links";
-import { bestPrice, itemValue } from "../../services/prices";
+import { EMPTY_PRICES, bestPrice, itemValue } from "../../services/prices";
 
 export function Dashboard() {
   const { data: items, origin, loading, error } = useService(() => inventoryService.getInventory(), []);
@@ -80,7 +80,7 @@ export function Dashboard() {
           <section className="dash-hero">
             <div className="dash-hero__value">
               <span className="label">Inventory value · CSFloat lowest listing, else Steam lowest listing</span>
-              <strong>{formatMoney(stats.total)} {bestPrice(stats.top[0]?.prices ?? { steam: null, steamMedian: null, csfloat: null })?.currency ?? "USD"}</strong>
+              <strong>{formatMoney(stats.total)} {bestPrice(stats.top[0]?.prices ?? EMPTY_PRICES)?.currency ?? "USD"}</strong>
               <span className="muted">
                 {stats.priced} of {items.length} items priced · Steam lowest listings {formatMoney(stats.steamTotal)} · CSFloat lowest listings {formatMoney(stats.csfloatTotal)} USD
                 {stats.lastUpdate ? ` · updated ${timeAgo(stats.lastUpdate)}` : ""}

@@ -3,7 +3,7 @@ import { priceService, wishlistService } from "../../services";
 import { useService } from "../../services/useService";
 import type { WishlistEntry } from "../../services/types";
 import { formatDate, formatMoney, splitName, timeAgo } from "../../services/format";
-import { bestPrice, marketName, type PriceEntry } from "../../services/prices";
+import { EMPTY_PRICES, bestPrice, marketName, type PriceEntry } from "../../services/prices";
 import { isTauri } from "../../services/backend";
 import { checkNow, lastWishlistCheck, onWishlistCheck, type CheckResult } from "../../services/alerts";
 import { Empty, ItemArt, Loading, PageHeader, PriceTag, Sparkline } from "../../components/ui";
@@ -39,7 +39,7 @@ export function Wishlist() {
   const reloadPrices = async () => {
     const names = entries.map((e) => marketName(e.skin, e.wear));
     const book = await priceService.cached(names);
-    setEntries((list) => list.map((e) => ({ ...e, currentPrice: bestPrice(book.get(marketName(e.skin, e.wear)) ?? { steam: null, steamMedian: null, csfloat: null }) })));
+    setEntries((list) => list.map((e) => ({ ...e, currentPrice: bestPrice(book.get(marketName(e.skin, e.wear)) ?? EMPTY_PRICES) })));
   };
 
   const updatePrices = async () => {

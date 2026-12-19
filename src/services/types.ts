@@ -49,7 +49,7 @@ export const WEAR_SHORT: Record<Wear, string> = {
   "Battle-Scarred": "BS",
 };
 
-export type PriceSource = "Steam Market" | "CSFloat";
+export type PriceSource = "Steam Market" | "CSFloat" | "Skinport";
 
 export type PriceType = "lowest listing" | "median sale" | "last sale" | "listing" | "estimate";
 
@@ -69,7 +69,7 @@ export type Price = {
 };
 
 /** Prices known for one market hash name. */
-export type ItemPrices = { steam: Price | null; steamMedian: Price | null; csfloat: Price | null };
+export type ItemPrices = { steam: Price | null; steamMedian: Price | null; csfloat: Price | null; skinport: Price | null };
 
 export type AppliedSticker = { slot: number; sticker: Sticker; wear: number };
 

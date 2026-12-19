@@ -74,9 +74,12 @@ export async function runWishlistCheck(): Promise<CheckResult> {
   const result: CheckResult = { checked: 0, alerted: [], errors: [], at: new Date().toISOString() };
   if (!isTauri()) return result;
   const rows = (await call<RustWish[]>("wishlist_list")).filter((w) => w.alert);
+  // One Skinport request covers every item; Steam is then only asked for prices older than ~1 hour.
+  await priceService.skinport(rows.map((w) => marketName(w.skin, (w.wear || null) as WishlistEntry["wear"]))).catch(() => {});
   for (const w of rows) {
     const name = marketName(w.skin, (w.wear || null) as WishlistEntry["wear"]);
     let priceCents: number | null = null;
+    let source = "CSFloat";
     const hasRequirements = w.floatMin !== null || w.floatMax !== null || w.paintSeed !== null;
     try {
       if (hasRequirements) {
@@ -95,8 +98,9 @@ export async function runWishlistCheck(): Promise<CheckResult> {
         const p = cached ? bestPrice(cached) : null;
         const old = !p || Date.now() - new Date(p.fetchedAt).getTime() > ALERT_MAX_AGE_MS;
         const fresh = old ? await priceService.steam(name, true) : cached!;
-        const best = bestPrice(fresh);
+        const best = bestPrice({ ...fresh, skinport: fresh.skinport ?? cached?.skinport ?? null });
         priceCents = best ? Math.round(best.amount * 100) : null;
+        if (best) source = best.source;
       }
       result.checked++;
     } catch (e) {
@@ -107,7 +111,7 @@ export async function runWishlistCheck(): Promise<CheckResult> {
     }
     if (shouldAlert({ alert: w.alert, targetPrice: w.targetCents / 100 }, priceCents, { lastAlertAt: w.lastAlertAt, lastAlertCents: w.lastAlertCents })) {
       const label = `${w.skin.name}${w.wear ? ` (${w.wear})` : ""}`;
-      await notify("Wishlist price hit", `${label} is ${formatMoney(priceCents! / 100)} USD, at or below your target of ${formatMoney(w.targetCents / 100)} USD.`).catch(() => false);
+      await notify("Wishlist price hit", `${label} is ${formatMoney(priceCents! / 100)} USD on ${source}, at or below your target of ${formatMoney(w.targetCents / 100)} USD.`).catch(() => false);
       await call("wishlist_mark_alerted", { id: w.id, priceCents });
       result.alerted.push(label);
     }

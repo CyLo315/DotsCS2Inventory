@@ -12,6 +12,8 @@ pub enum Provider {
     Catalog,
     /// Steam's image CDN (skin artwork for colour analysis).
     Images,
+    /// Skinport's public item list (all CS2 prices in one response; 8 requests per 5 minutes).
+    Skinport,
 }
 
 impl Provider {
@@ -22,6 +24,7 @@ impl Provider {
             Provider::Csfloat => Duration::from_millis(1500),
             Provider::Catalog => Duration::from_millis(250),
             Provider::Images => Duration::from_millis(150),
+            Provider::Skinport => Duration::from_secs(40),
         }
     }
     fn index(self) -> usize {
@@ -32,12 +35,12 @@ impl Provider {
 const MAX_BODY_BYTES: usize = 64 * 1024 * 1024;
 
 pub struct RateLimiter {
-    last: [Mutex<Option<Instant>>; 4],
+    last: [Mutex<Option<Instant>>; 5],
 }
 
 impl Default for RateLimiter {
     fn default() -> Self {
-        Self { last: [Mutex::new(None), Mutex::new(None), Mutex::new(None), Mutex::new(None)] }
+        Self { last: [Mutex::new(None), Mutex::new(None), Mutex::new(None), Mutex::new(None), Mutex::new(None)] }
     }
 }
 

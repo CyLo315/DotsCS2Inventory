@@ -9,7 +9,7 @@ const ak = sampleSkins.find((s) => s.name === "AK-47 | Redline")!;
 const awp = sampleSkins.find((s) => s.name === "AWP | Asiimov")!;
 const prices: Record<string, number> = { [ak.id]: 30, [awp.id]: 120 };
 const cheapest = (skin: { id: string }) => ({ wear: "Field-Tested", price: prices[skin.id] ? samplePrice(prices[skin.id], "CSFloat", "lowest listing", 5) : null });
-const owned = { ...sampleInventory[0], prices: { steam: null, steamMedian: null, csfloat: samplePrice(500, "CSFloat", "lowest listing", 1) } };
+const owned = { ...sampleInventory[0], prices: { steam: null, steamMedian: null, skinport: null, csfloat: samplePrice(500, "CSFloat", "lowest listing", 1) } };
 
 const state = (over: Partial<LoadoutState> = {}): LoadoutState => ({
   id: 1,

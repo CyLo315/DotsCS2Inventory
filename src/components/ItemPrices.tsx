@@ -32,6 +32,11 @@ export function ItemPrices({ name, prices, onUpdated }: { name: string; prices: 
       problems.push({ code: e instanceof BackendError ? e.code : "unknown", message: `Steam: ${(e as Error).message}` });
     }
     try {
+      next.skinport = (await priceService.skinport([name])).get(name)?.skinport ?? next.skinport;
+    } catch (e) {
+      problems.push({ code: e instanceof BackendError ? e.code : "unknown", message: `Skinport: ${(e as Error).message}` });
+    }
+    try {
       next.csfloat = await priceService.csfloat(name, true);
     } catch (e) {
       problems.push({ code: e instanceof BackendError ? e.code : "unknown", message: `CSFloat: ${(e as Error).message}` });
@@ -61,6 +66,10 @@ export function ItemPrices({ name, prices, onUpdated }: { name: string; prices: 
           <span className="label">CSFloat lowest listing</span>
           <PriceTag price={prices.csfloat} />
         </div>
+        <div>
+          <span className="label">Skinport lowest listing</span>
+          <PriceTag price={prices.skinport} missing="No Skinport listing" />
+        </div>
       </div>
       {(steamCents !== null || csfCents !== null) && (
         <div className="item-prices__receive">
@@ -81,7 +90,7 @@ export function ItemPrices({ name, prices, onUpdated }: { name: string; prices: 
       <div className="item-prices__actions">
         <button className="btn" onClick={update} disabled={busy}>
           {busy ? <span className="spinner" /> : <Icon name="refresh" size={15} />}
-          {busy ? "Asking Steam and CSFloat…" : "Update price"}
+          {busy ? "Asking Steam, Skinport and CSFloat…" : "Update price"}
         </button>
         {keyMissing && <button className="link-btn" onClick={() => navigate("/settings")}>Add CSFloat API key <Icon name="arrowRight" size={13} /></button>}
       </div>

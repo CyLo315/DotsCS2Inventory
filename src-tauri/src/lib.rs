@@ -46,6 +46,8 @@ pub struct AppState {
     /// One Steam sign-in at a time; `auth_cancel` aborts a waiting one.
     pub auth_lock: tokio::sync::Mutex<()>,
     pub auth_cancel: tokio::sync::Notify,
+    /// Skinport's full price list (currency, fetched at, entries by name); reused for 10 minutes.
+    pub skinport: tokio::sync::Mutex<Option<(String, std::time::Instant, std::collections::HashMap<String, prices::PriceEntry>)>>,
 }
 
 /// Downloads the catalogue when stale (or when forced) and stores it. Network work happens without the DB lock.
@@ -88,6 +90,7 @@ pub fn run() {
                 sync_lock: tokio::sync::Mutex::new(()),
                 auth_lock: tokio::sync::Mutex::new(()),
                 auth_cancel: tokio::sync::Notify::new(),
+                skinport: tokio::sync::Mutex::new(None),
             });
             // Tray icon: left click opens the window; the menu also has Quit.
             let open = MenuItem::with_id(app, "open", "Open DotsCS2Inventory", true, None::<&str>)?;
@@ -160,6 +163,7 @@ pub fn run() {
             commands::combo_list,
             commands::combo_save,
             commands::combo_delete,
+            commands::prices_skinport,
             commands::prices_cached,
             commands::price_steam,
             commands::price_csfloat,

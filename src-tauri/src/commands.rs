@@ -4,6 +4,7 @@ use crate::error::{AppError, AppResult};
 use crate::secrets::{self, SecretName};
 use crate::settings;
 use crate::store::{self, Account, Combo, Loadout, LoadoutSummary, Pick, SlotPick, StickerCraft, WishlistItem};
+use crate::http::Provider;
 use crate::{palette, prices, steam, steam_auth};
 use crate::AppState;
 use serde::Serialize;
@@ -390,6 +391,38 @@ pub async fn price_steam(state: State<'_, AppState>, name: String, force: bool) 
             Err(e)
         }
     })
+}
+
+/// Skinport lowest listings for many names from one request covering every CS2 item. The list is kept for
+/// 10 minutes, so a whole inventory gets prices in about two seconds instead of one Steam request every 3 s.
+#[tauri::command]
+pub async fn prices_skinport(state: State<'_, AppState>, names: Vec<String>) -> Cmd<Vec<prices::PriceEntry>> {
+    let currency = with_db(&state, |c| steam_currency(c))?;
+    let mut cache = state.skinport.lock().await;
+    let fresh = cache.as_ref().is_some_and(|(cur, at, _)| *cur == currency && at.elapsed() < std::time::Duration::from_secs(600));
+    let mut fetched_now = false;
+    if !fresh {
+        with_db(&state, |c| prices::check_skinport_backoff(c))?;
+        let (status, body) = state.http.get_raw(Provider::Skinport, &prices::skinport_url(&currency), None).await?;
+        match status {
+            200 => {}
+            429 => {
+                with_db(&state, |c| prices::note_rate_limit(c, "skinport"))?;
+                return Err(AppError::new("rate_limited", "Skinport is limiting requests. Try again in 10 min."));
+            }
+            s => return Err(AppError::new("http_status", format!("Skinport answered HTTP {s}"))),
+        }
+        let map = prices::parse_skinport(&body, &crate::db::now())?;
+        *cache = Some((currency, std::time::Instant::now(), map));
+        fetched_now = true;
+    }
+    let map = &cache.as_ref().expect("filled above").2;
+    let found: Vec<prices::PriceEntry> = names.iter().filter_map(|n| map.get(n).cloned()).collect();
+    // Store a snapshot only when the list was just fetched, so repeated calls do not duplicate history.
+    if fetched_now {
+        with_db(&state, |c| found.iter().try_for_each(|e| prices::store(c, e)))?;
+    }
+    Ok(found)
 }
 
 /// CSFloat lowest buy-now listing for one exact name (USD). Reuses prices younger than 6 hours unless `force`.

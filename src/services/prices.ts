@@ -10,7 +10,7 @@ import { hashString } from "../mocks/random";
 
 export type PriceEntry = {
   marketHashName: string;
-  source: "steam" | "csfloat";
+  source: "steam" | "csfloat" | "skinport";
   priceType: string;
   currency: string;
   amountCents: number;
@@ -54,7 +54,7 @@ export type CsfQuery = {
   cursor?: string;
 };
 
-export const EMPTY_PRICES: ItemPrices = { steam: null, steamMedian: null, csfloat: null };
+export const EMPTY_PRICES: ItemPrices = { steam: null, steamMedian: null, csfloat: null, skinport: null };
 /** Same 6-hour reuse window as the Rust price cache. */
 export const MAX_AGE_MS = 6 * 60 * 60 * 1000;
 const LIVE_WINDOW_MS = 10 * 60_000;
@@ -63,7 +63,7 @@ export function toPrice(e: PriceEntry): Price {
   return {
     amount: e.amountCents / 100,
     currency: e.currency as Price["currency"],
-    source: e.source === "steam" ? "Steam Market" : "CSFloat",
+    source: e.source === "steam" ? "Steam Market" : e.source === "skinport" ? "Skinport" : "CSFloat",
     priceType: e.priceType as Price["priceType"],
     fetchedAt: e.retrievedAt,
     freshness: Date.now() - new Date(e.retrievedAt).getTime() < LIVE_WINDOW_MS ? "live" : "cached",
@@ -78,6 +78,7 @@ export function groupPrices(entries: PriceEntry[]): Map<string, ItemPrices> {
   for (const e of entries) {
     const p = map.get(e.marketHashName) ?? { ...EMPTY_PRICES };
     if (e.source === "csfloat") p.csfloat = toPrice(e);
+    else if (e.source === "skinport") p.skinport = toPrice(e);
     else if (e.priceType === "median sale") p.steamMedian = toPrice(e);
     else p.steam = toPrice(e);
     map.set(e.marketHashName, p);
@@ -85,9 +86,9 @@ export function groupPrices(entries: PriceEntry[]): Map<string, ItemPrices> {
   return map;
 }
 
-/** Price used for values and sorting: CSFloat lowest listing, else Steam lowest listing. */
+/** Price used for values and sorting: CSFloat lowest listing, else Steam lowest listing, else Skinport lowest listing. */
 export function bestPrice(p: ItemPrices): Price | null {
-  return p.csfloat ?? p.steam ?? null;
+  return p.csfloat ?? p.steam ?? p.skinport ?? null;
 }
 
 export const itemValue = (i: InventoryItem) => bestPrice(i.prices)?.amount ?? 0;
@@ -124,6 +125,7 @@ function samplePricesFor(name: string): ItemPrices {
     steam: samplePrice(base * (1.1 + j), "Steam Market", "lowest listing", 30),
     steamMedian: samplePrice(base * (1.05 + j), "Steam Market", "median sale", 30),
     csfloat: samplePrice(base * (0.92 + j), "CSFloat", "lowest listing", 15),
+    skinport: null,
   };
 }
 
@@ -147,17 +149,32 @@ export const priceService = {
     if (!isTauri()) return samplePricesFor(name).csfloat!;
     return toPrice(await call<PriceEntry>("price_csfloat", { name, force }));
   },
+  /** Skinport lowest listings for many names from one request (Rust keeps the full list for 10 minutes). */
+  async skinport(names: string[]): Promise<Map<string, ItemPrices>> {
+    const unique = [...new Set(names.filter(Boolean))];
+    if (!isTauri() || !unique.length) return new Map();
+    return groupPrices(await call<PriceEntry[]>("prices_skinport", { names: unique }));
+  },
   /**
-   * Updates prices one item at a time (the Rust side spaces requests per market).
-   * Fresh prices (< 6 h) are reused. Stops asking a market after it rate-limits or the CSFloat key is missing.
+   * Updates prices for many items. First every item gets a Skinport price from one request (about 2 s),
+   * then Steam (one request every 3 s) and CSFloat are asked item by item, in the order given
+   * (callers pass the most valuable first). Fresh prices (< 6 h) are reused.
+   * Stops asking a market after it rate-limits or the CSFloat key is missing.
    */
   async refreshMany(
     names: string[],
-    opts: { onProgress?: (done: number, total: number) => void; signal?: { cancelled: boolean }; force?: boolean } = {},
+    opts: { onProgress?: (done: number, total: number) => void; onFastPrices?: () => void | Promise<void>; signal?: { cancelled: boolean }; force?: boolean } = {},
   ): Promise<{ errors: { source: string; code: string; message: string }[] }> {
     const unique = [...new Set(names.filter(Boolean))];
     const errors: { source: string; code: string; message: string }[] = [];
     if (!isTauri()) return { errors };
+    try {
+      await call("prices_skinport", { names: unique });
+      await opts.onFastPrices?.();
+    } catch (e) {
+      const code = e instanceof BackendError ? e.code : "unknown";
+      errors.push({ source: "Skinport", code, message: (e as Error).message });
+    }
     let steamOn = true;
     let csfOn = csfloatKeyMissing !== true;
     for (let i = 0; i < unique.length; i++) {
