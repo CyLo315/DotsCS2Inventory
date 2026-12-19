@@ -1,10 +1,21 @@
 # Project status
 
-**Current phase:** 9 – Windows release 1.0.0 (complete). CSFloat live check still pending the owner's API key.
-**Last updated:** 2026-12-18
+**Current phase:** 10 – Version 1.1.0 (complete, not yet published as a GitHub release). CSFloat live check still pending the owner's API key.
+**Last updated:** 2026-12-19
 **Plan:** https://claude.ai/artifact/MdG7kQgTLXNAfpHtesW62t
 
 ## Done
+
+### Phase 10 – Version 1.1.0 (owner's change list)
+- **Tabs:** Dashboard, Inventory, Loadout Studio, Combo Finder, Skin Workshop, Wishlist (plus Settings and About). Match Finder, Market Explorer and Valuation were removed; their links open the Dashboard. The colour engine behind Match Finder stays and now scores knife + glove pairs.
+- **Item Inspector merged into Inventory:** clicking an item opens the full inspector beside the grid (facts, stickers with scrape, Steam/Skinport/CSFloat prices, CSFloat sales, Inspect in CS2, Wishlist); ← → step through items, Esc closes. Old `/inspect/<id>` links open the item in the Inventory.
+- **Combo Finder (new tab):** every knife (20 types) with every glove (8 types); finish lists include Doppler / Gamma Doppler phases (the catalogue now keeps `phase`, migration 0007 and a re-sync); wear chips limited to the exteriors a finish exists in, a float slider and input clamped to the skin's range, pattern seed 0–1000 with a per-finish note on what the seed changes; Steam and Skinport price for the chosen exterior; colour match score; save / open / delete combos (SQLite `combos` table); random combo; use the pair in a loadout (T or CT, Owned / Not owned); wishlist either piece. **Preview in CS2** builds a CS2 inspect link with the exact float and seed (the same certificate format the decoder reads; a test pins the TypeScript generator and the Rust decoder to the same bytes).
+- **Settings → Appearance:** any colour for background, panels, accent and accent hover/pressed (colour picker or hex), six presets, live preview, reset; stored as the `appearance` setting. Text switches to dark on light colours; tests check every preset for contrast. **Background overlays** (off by default): Particles, Fog, Embers, Grid ripple, Aurora, each mouse-reactive with any colour and an intensity slider; paused while hidden, not drawn when Windows asks for reduced motion.
+- **Faster refresh:** measured on the owner's PC: inventory refresh 0.47 s, Inventory page render 50 ms, Steam prices 3 s per item (about 30 s for 10 items). New **Skinport** source (public API, one request for every CS2 item): all 10 marketable items priced in **1.9 s**, repeat calls 4 ms. Update prices fills from Skinport first, then Steam most-valuable-first. Values use CSFloat, else Steam, else Skinport, and every price shows its source. Migration 0008 rebuilds the `prices` table so `skinport` is an allowed source.
+- **Discord required:** onboarding has only "Join Discord and continue"; only "joined" unlocks the app, so earlier "Maybe later" choices see the step once more. The Dashboard banner with Dismiss and the in-app join prompts were removed.
+- **New logo:** the owner's image (white AK-47 over amber and navy) is the exe, tray and installer icon, and appears on the installer pages.
+- **Reliability:** the start-up catalogue download retries after 1 and 5 minutes.
+- **Tests:** 64 Rust (+1 ignored) and 81 frontend tests.
 
 ### Phase 9 – Windows release 1.0.0
 - **Version 1.0.0** in `package.json`, `Cargo.toml` and `tauri.conf.json`; the About page and the installed exe report 1.0.0.
@@ -90,12 +101,15 @@
 ### Phase 2 – Design and prototype
 - Clickable UI for onboarding and all sections, design system, sample data with SAMPLE DATA badges. See `docs/screenshots/0*.png`.
 
-## Known limitations (1.0.0)
+## Known limitations (1.1.0)
+
+- **Preview in CS2 not yet tried in the game.** The generated inspect links use the certificate format CS2 inspect links use and decode correctly in tests, but nobody has opened one in CS2 yet. If CS2 refuses them, the rest of the Combo Finder still works.
+- **Skinport prices differ from Steam's** (usually lower, because it is a different market with lower fees). Each price shows its source; values prefer CSFloat, then Steam, then Skinport.
 
 - **CSFloat not tested live.** The code paths (listings, lowest price, sales, float/seed alert requirements) are covered by unit tests on recorded responses, but no real key has been used yet. Without a key the app shows Steam prices only and says so.
-- **2D only.** Item previews and sticker positions in the Skin Workshop are 2D images; sticker positions are approximate. "Inspect in CS2" opens the real 3D view in the game.
+- **2D only.** Item and combo previews are the official 2D artwork with a standard pattern (float and seed don't change them); sticker positions in the Skin Workshop are approximate. "Inspect in CS2" / "Preview in CS2" open the real 3D view in the game.
 - **Steam price history is unavailable.** Steam's history endpoint needs a logged-in Steam session, which Dots never has. Price charts use Dots's own saved snapshots instead, so they start empty and grow as prices are updated.
-- **Steam market search** has not worked since Steam's 23 Nov 2026 rebuild; Market Explorer searches the item catalogue and asks Steam for prices item by item (one every 3 s).
+- **Steam market search** has not worked since Steam's 23 Nov 2026 rebuild; Steam prices are asked item by item (one every 3 s), which is why Skinport's bulk list is used first.
 - **Unsigned installers.** Windows SmartScreen warns on first run ("More info → Run anyway").
 - **MSI not install-tested.** It builds cleanly and was validated with an administrative extract (version 1.0.0, per-machine), but a real MSI install needs admin rights and was not run. Install only one of the two installers: the MSI (Program Files) and the setup.exe (per-user) would be two separate copies.
 - **Alerts need the app running** (open or in the tray); there is no Windows service or scheduled task when it is quit.

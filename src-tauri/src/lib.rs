@@ -117,10 +117,15 @@ pub fn run() {
 
             // Weekly catalogue refresh in the background; failures keep the previous copy.
             let handle = app.handle().clone();
+            // A failed download is retried after 1 and 5 minutes (e.g. no network right at start-up).
             tauri::async_runtime::spawn(async move {
                 let state = handle.state::<AppState>();
-                if let Err(e) = sync_catalog(&state, false).await {
-                    eprintln!("catalog sync failed: {e}");
+                for wait in [0u64, 60, 300] {
+                    tokio::time::sleep(std::time::Duration::from_secs(wait)).await;
+                    match sync_catalog(&state, false).await {
+                        Ok(_) => break,
+                        Err(e) => eprintln!("catalog sync failed: {e}"),
+                    }
                 }
             });
             Ok(())

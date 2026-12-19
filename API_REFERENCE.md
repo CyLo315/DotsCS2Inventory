@@ -35,12 +35,18 @@ Notes:
 | Endpoint | Purpose | Auth | Status |
 |---|---|---|---|
 | `https://csfloat.com/api/v1/listings?type=buy_now&sort_by=…&limit≤50&def_index&paint_index&min_float&max_float&paint_seed&category&min_price&max_price&market_hash_name&cursor` | Listing search and the lowest-listing price per item | API key in `Authorization` header | Verified (docs). Without a key: HTTP 403 (live 2026-12-18). Handles both `{ data, cursor }` and bare-array answers; **to test live once the owner saves a key** |
-| `https://csfloat.com/api/v1/history/{market_hash_name}/sales` | Recent sales (Item Inspector) | API key | Used by community libraries, not on the docs page; implemented, **to test live once a key is saved** |
+| `https://csfloat.com/api/v1/history/{market_hash_name}/sales` | Recent sales (inventory inspector) | API key | Used by community libraries, not on the docs page; implemented, **to test live once a key is saved** |
 
 Notes:
 - No published rate limit (only HTTP 429) and no published API terms; the app spaces CSFloat requests 1.5 s apart and pauses 10 minutes after a 429. 401/403 are shown as an invalid key.
 - Seller fee: 2% (third-party reviews, 2026; the terms allow up to 5%). Configurable in Settings.
 - The key is created under the developer tab of the user's CSFloat profile and is stored in Windows Credential Manager (implemented in Phase 3; Settings → CSFloat API key).
+
+## Skinport
+
+| Endpoint | Used for | Auth | Notes |
+|---|---|---|---|
+| `https://api.skinport.com/v1/items?app_id=730&currency={USD,EUR,GBP,CAD,AUD}&tradable=0` | Lowest Skinport listing and quantity for every CS2 item in one response (about 38,000 items, 1.6 MB, about 2 s) | None | Public API. Requires `Accept-Encoding: br`. Limit 8 requests per 5 minutes: the app keeps the list for 10 minutes, waits at least 40 s between requests and pauses for 10 minutes after a 429. Snapshots are stored only for names the app asked about. |
 
 ## Item data
 
@@ -69,12 +75,14 @@ The web view talks to Rust only through these commands (`src-tauri/src/commands.
 | `auth_steam_start`, `auth_steam_cancel` | Steam OpenID sign-in in the browser (5 min timeout) |
 | `inventory_get`, `inventory_refresh` | Cached inventory; load from Steam within the refresh limits |
 | `discord_set` | Discord prompt state: pending, later, joined, dismissed |
-| `settings_get`, `settings_set` | Whitelisted settings: `currency`, `inventory_filters`, fee percentages, `close_to_tray`, `alerts_enabled`, `alert_interval_min` (15–720) |
+| `settings_get`, `settings_set` | Whitelisted settings: `currency`, `inventory_filters`, fee percentages, `appearance` (JSON up to 2 KB), `close_to_tray`, `alerts_enabled`, `alert_interval_min` (15–720) |
 | `secret_status`, `secret_set`, `secret_clear` | CSFloat / Steam Web API keys in Credential Manager; status returns booleans only |
 | `catalog_status`, `catalog_sync`, `catalog_skins`, `catalog_stickers` | Item catalogue |
 | `loadout_list`, `loadout_get`, `loadout_create`, `loadout_rename`, `loadout_duplicate`, `loadout_delete` | Manage loadouts |
 | `loadout_set_slot`, `loadout_replace`, `loadout_set_budget`, `loadout_set_slot_budget` | Slots and budgets |
 | `wishlist_list`, `wishlist_add`, `wishlist_update`, `wishlist_remove` | Wishlist |
+| `prices_skinport` | Skinport lowest listings for many names from one request (full list kept 10 min) |
+| `combo_list`, `combo_save`, `combo_delete` | Saved knife + glove combos |
 | `wishlist_set_requirements` | Optional float range (0–1, min ≤ max) and paint seed (0–1000) for an item |
 | `wishlist_mark_alerted` | Records the time and price of the last alert so it is not repeated |
 | `prices_cached`, `price_steam`, `price_csfloat` | Stored prices; fetch one item from Steam / CSFloat (6 h reuse, back-off) |

@@ -3,7 +3,8 @@ import { catalogService, inventoryService, loadoutService, priceService, wishlis
 import { useService } from "../../services/useService";
 import type { CatalogSkin, InventoryItem, ItemPrices } from "../../services/types";
 import { WEARS } from "../../services/types";
-import { bestPrice, marketName, wearsFor } from "../../services/prices";
+import { EMPTY_PRICES, bestPrice, marketName, wearsFor } from "../../services/prices";
+import { BackendError } from "../../services/backend";
 import { paletteService } from "../../services/palettes";
 import { comboService, type Combo } from "../../services/combos";
 import { previewLink } from "../../services/inspectGen";
@@ -44,7 +45,8 @@ function PieceEditor({
   const [type, setType] = useState(typeOf(piece.skin));
   const [color, setColor] = useState<ColorFamily | "">("");
   const [prices, setPrices] = useState<ItemPrices | null>(null);
-  const [priceState, setPriceState] = useState<"idle" | "loading" | "error">("idle");
+  const [priceState, setPriceState] = useState<"idle" | "loading">("idle");
+  const [priceError, setPriceError] = useState<string | null>(null);
   const [wished, setWished] = useState(false);
 
   useEffect(() => setType(typeOf(piece.skin)), [piece.skin]);
@@ -59,22 +61,31 @@ function PieceEditor({
   const hasWear = piece.skin.name.includes(" | ");
   const name = marketName(piece.skin, hasWear ? wear : null);
 
-  // Steam price for the chosen exterior: stored price first, then Steam (queued in Rust, 6 h reuse).
+  // Price for the chosen exterior: stored prices, Skinport's instant list, then Steam (queued in Rust, 6 h reuse).
   useEffect(() => {
     let gone = false;
     setPrices(null);
     setWished(false);
+    setPriceError(null);
     setPriceState("loading");
     const t = window.setTimeout(async () => {
-      try {
-        const cached = (await priceService.cached([name])).get(name);
-        const p = cached && bestPrice(cached) ? cached : await priceService.steam(name);
-        if (!gone) {
-          setPrices(p);
-          setPriceState("idle");
+      let p: ItemPrices = (await priceService.cached([name]).catch(() => null))?.get(name) ?? { ...EMPTY_PRICES };
+      const fast = (await priceService.skinport([name]).catch(() => null))?.get(name);
+      if (fast?.skinport) p = { ...p, skinport: fast.skinport };
+      if (!gone) setPrices(p);
+      if (!p.steam) {
+        try {
+          const s = await priceService.steam(name);
+          p = { ...p, steam: s.steam, steamMedian: s.steamMedian };
+        } catch (e) {
+          // "not_found" just means nobody lists this exterior on Steam right now.
+          const code = e instanceof BackendError ? e.code : "unknown";
+          if (code !== "not_found" && !gone) setPriceError((e as Error).message);
         }
-      } catch {
-        if (!gone) setPriceState("error");
+      }
+      if (!gone) {
+        setPrices(p);
+        setPriceState("idle");
       }
     }, 700);
     return () => {
@@ -180,9 +191,18 @@ function PieceEditor({
       </div>
 
       <div className="combo-piece__control">
-        <span className="label">Steam price · {hasWear ? wear : "no exterior"}</span>
-        {priceState === "loading" ? <span className="spinner" /> : priceState === "error" ? <small className="form-error">Could not load the Steam price.</small> : <PriceTag price={prices ? bestPrice(prices) : null} missing="No Steam listing right now" />}
-        {piece.skin.phase && <small className="muted">Steam lists every Doppler phase under one name, so this is the price for any phase.</small>}
+        <span className="label">Price · {hasWear ? wear : "no exterior"}</span>
+        {priceState === "loading" && !prices ? (
+          <span className="spinner" />
+        ) : (
+          <span className="combo-prices">
+            <PriceTag price={prices?.steam ?? null} missing="No Steam listing right now" />
+            {prices?.skinport && <PriceTag price={prices.skinport} />}
+            {priceState === "loading" && <span className="spinner" />}
+          </span>
+        )}
+        {priceError && <small className="form-error">Steam: {priceError}</small>}
+        {piece.skin.phase && <small className="muted">Markets list every Doppler phase under one name, so these prices are for any phase.</small>}
       </div>
 
       <div className="detail__actions">

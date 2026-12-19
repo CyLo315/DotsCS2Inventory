@@ -23,6 +23,7 @@ export function Dashboard() {
     const priced = items.filter((i) => bestPrice(i.prices)).length;
     const steamPriced = items.filter((i) => i.prices.steam).length;
     const csfloatPriced = items.filter((i) => i.prices.csfloat).length;
+    const skinportPriced = items.filter((i) => i.prices.skinport).length;
     const times = items.flatMap((i) => [i.prices.steam?.fetchedAt, i.prices.csfloat?.fetchedAt]).filter((x): x is string => !!x).sort();
     const lastUpdate = times[times.length - 1] ?? null;
     const top = [...items].sort((a, b) => itemValue(b) - itemValue(a)).slice(0, 5);
@@ -39,6 +40,7 @@ export function Dashboard() {
       priced,
       steamPriced,
       csfloatPriced,
+      skinportPriced,
       lastUpdate,
       top,
       byRarity: [...byRarity.entries()].sort((a, b) => b[1].count - a[1].count),
@@ -64,7 +66,7 @@ export function Dashboard() {
         <>
           <section className="dash-hero">
             <div className="dash-hero__value">
-              <span className="label">Inventory value · CSFloat lowest listing, else Steam lowest listing</span>
+              <span className="label">Inventory value · CSFloat lowest listing, else Steam, else Skinport</span>
               <strong>{formatMoney(stats.total)} {bestPrice(stats.top[0]?.prices ?? EMPTY_PRICES)?.currency ?? "USD"}</strong>
               <span className="muted">
                 {stats.priced} of {items.length} items priced · Steam lowest listings {formatMoney(stats.steamTotal)} · CSFloat lowest listings {formatMoney(stats.csfloatTotal)} USD
@@ -126,6 +128,7 @@ export function Dashboard() {
               <ul className="rarity-legend">
                 <li>Steam Market (lowest listing)<b>{stats.steamPriced} items</b></li>
                 <li>CSFloat (lowest listing)<b>{stats.csfloatPriced} items</b></li>
+                <li>Skinport (lowest listing)<b>{stats.skinportPriced} items</b></li>
                 <li>No price yet<b>{items.length - stats.priced} items</b></li>
               </ul>
               <p className="muted dash-note">Price history on Steam needs a logged-in session, which this app never uses. Recent CSFloat sales appear when you open an item in the Inventory.</p>

@@ -2,6 +2,24 @@
 
 All notable changes to DotsCS2Inventory. Versions follow [Semantic Versioning](https://semver.org/).
 
+## [1.1.0] – 2026-12-19
+
+### Added
+- **Combo Finder:** any knife with any gloves, with Doppler phases, wear (exterior chips and a float slider within each skin's range), pattern seed, Steam and Skinport prices, a colour match score, saved combos, random combos, "use in loadout", and **Preview in CS2** links for the exact float and seed.
+- **Settings → Appearance:** any colours for background, panels and accents (with presets and reset), plus five mouse-reactive background overlays (Particles, Fog, Embers, Grid ripple, Aurora) with their own colour and intensity, off by default.
+- **Skinport prices:** every item priced from one request in about 2 seconds; shown as its own source.
+- **Wishlist → Add item:** search every skin, pick the exterior, see its price and set a target.
+
+### Changed
+- The Item Inspector is now part of the Inventory: click an item to open it beside the grid; arrow keys step through items.
+- Update prices fills every item from Skinport first, then asks Steam most valuable first. Values use CSFloat, else Steam, else Skinport.
+- Joining the Discord is required to continue ("Maybe later" and the Dashboard's Dismiss are gone).
+- New app and installer logo.
+- The item catalogue keeps Doppler phases; the start-up catalogue download retries after a failure.
+
+### Removed
+- Match Finder, Market Explorer and Valuation tabs.
+
 ## [1.0.0] – 2026-12-18
 
 First production release for Windows 10/11 x64.

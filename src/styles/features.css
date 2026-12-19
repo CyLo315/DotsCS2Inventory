@@ -551,3 +551,6 @@
 .overlay-option small { color: var(--muted); font-size: 11.5px; }
 .overlay-option.is-on { border-color: var(--accent); background: var(--accent-soft); }
 @media (max-width: 1200px) { .overlay-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+.combo-prices { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
+.combo-piece__tags { position: relative; z-index: 1; }

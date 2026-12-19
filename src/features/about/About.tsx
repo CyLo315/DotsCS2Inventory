@@ -3,7 +3,7 @@ import { call, isTauri } from "../../services/backend";
 import { openExternal } from "../../services/external";
 import { formatDate } from "../../services/format";
 import type { CatalogStatus } from "../../services/types";
-import { CSFLOAT_URL, CSGO_API_URL, DISCORD_INVITE_URL, REPO_URL, STEAM_MARKET_URL } from "../../config/links";
+import { CSFLOAT_URL, CSGO_API_URL, DISCORD_INVITE_URL, REPO_URL, SKINPORT_URL, STEAM_MARKET_URL } from "../../config/links";
 import { PageHeader } from "../../components/ui";
 import { Icon } from "../../components/Icon";
 
@@ -12,6 +12,7 @@ type AppInfo = { version: string; schemaVersion: number; dataDir: string; catalo
 const SOURCES = [
   { name: "Steam", url: STEAM_MARKET_URL, use: "Sign-in (OpenID), your public inventory, Community Market prices and item images." },
   { name: "CSFloat", url: CSFLOAT_URL, use: "Listings, lowest prices and recent sales, only when you save your own API key." },
+  { name: "Skinport", url: SKINPORT_URL, use: "Lowest listings for every item in one request, so prices appear in seconds (public API, no account)." },
   { name: "ByMykel/CSGO-API", url: CSGO_API_URL, use: "Item catalogue: names, rarities, collections and image links (MIT licence)." },
 ];
 
@@ -55,7 +56,7 @@ export function About() {
           ))}
         </ul>
         <p className="muted">
-          Not affiliated with or endorsed by Valve, Steam or CSFloat. Counter-Strike, CS2 and item artwork are trademarks and
+          Not affiliated with or endorsed by Valve, Steam, CSFloat or Skinport. Counter-Strike, CS2 and item artwork are trademarks and
           property of Valve Corporation.
         </p>
       </section>
@@ -78,7 +79,7 @@ export function About() {
         <ul className="about__list">
           <li><strong>Stored on this PC only</strong><span className="muted">Your Steam ID, name and avatar link, a copy of your inventory, prices and their history, loadouts, wishlist, sticker crafts, settings and the item catalogue, in one SQLite file in <code>{dataDir}</code>.</span></li>
           <li><strong>API keys</strong><span className="muted">Saved in Windows Credential Manager, never in the database or in files. Settings only shows whether a key is saved.</span></li>
-          <li><strong>What leaves your PC</strong><span className="muted">Only requests to Steam, CSFloat (with your key) and GitHub for the item catalogue. No accounts of our own, no analytics, no tracking.</span></li>
+          <li><strong>What leaves your PC</strong><span className="muted">Only requests to Steam, Skinport, CSFloat (with your key) and GitHub for the item catalogue. No accounts of our own, no analytics, no tracking.</span></li>
           <li><strong>Removing your data</strong><span className="muted">Signing out keeps your saved data for the next sign-in. Uninstalling keeps it too, so a reinstall picks up where you left off. To remove everything, uninstall and then delete the folder above.</span></li>
         </ul>
       </section>

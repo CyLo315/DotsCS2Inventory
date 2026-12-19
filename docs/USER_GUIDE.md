@@ -4,7 +4,7 @@ DotsCS2Inventory (or "Dots") is a Windows app for looking at your CS2 skins, pla
 
 ## 1. Install
 
-1. Run `DotsCS2Inventory_1.0.0_x64-setup.exe`. It installs just for you and doesn't need admin rights. (The `.msi` installs for everyone on the PC and asks for admin rights.)
+1. Run `DotsCS2Inventory_1.1.0_x64-setup.exe`. It installs just for you and doesn't need admin rights. (The `.msi` installs for everyone on the PC and asks for admin rights.)
 2. Windows may say **"Windows protected your PC"**. This appears because the app isn't code-signed (signing needs a paid certificate). Click **More info**, check that the app name is DotsCS2Inventory, then click **Run anyway**.
 3. Click through the installer. Dots then appears in the Start menu.
 
@@ -12,7 +12,7 @@ DotsCS2Inventory (or "Dots") is a Windows app for looking at your CS2 skins, pla
 
 1. Open Dots and click **Sign in with Steam**.
 2. Your web browser opens Steam's own sign-in page. Sign in there, or confirm if you're already signed in. Dots never sees your password; it only receives your public Steam ID.
-3. Back in the app, you can join the Discord or skip that step.
+3. Back in the app, click **Join Discord and continue**. Joining the Dots Discord is required to use the app; the invite opens in your browser.
 
 ## 3. Make your inventory public
 
@@ -33,24 +33,34 @@ The key is stored in Windows Credential Manager, not in a file. Settings only sh
 
 ## 5. The sections
 
-**Dashboard.** Overview of your inventory value, recent prices and quick links.
+**Dashboard.** Your inventory value, most valuable items, rarity mix, which markets the prices come from, and quick links.
 
 **Inventory.** All your CS2 items with float, pattern, stickers and prices.
 - Search, filter (by type, exterior, rarity, StatTrak, Souvenir, stickers or trade hold) and sort.
 - Switch between grid and list view.
-- Click an item for details.
+- Click an item to open the **inspector** beside the list:
+  - float bar with exterior labels, pattern seed, paint index and collection
+  - stickers and charms with how scraped they are
+  - prices from Steam, Skinport and CSFloat
+  - recent CSFloat sales (with a CSFloat key)
+  - **Inspect in CS2** to see the item in the game, and **Wishlist**
+- Use ← and → to step through items, and Esc to close the inspector.
 - Click **Compare** to see 2–4 items side by side.
 - **Refresh** reloads from Steam. To avoid Steam blocking requests, this is allowed at most once every 5 minutes.
-- **Update prices** fetches prices that are missing or more than 6 hours old.
+- **Update prices** gives every item a price within a few seconds (from Skinport), then updates Steam prices one at a time, most valuable items first.
 
 **Loadout Studio.** Plan your T and CT loadouts.
 - Click a slot to pick one of your items, or a market skin you don't own yet (marked "Not owned").
 - Set a budget per slot or for the whole loadout.
 - Use **New** and **Duplicate** to keep several loadouts, and **Compare** to put two side by side.
 
-**Match Finder.** Pick a knife and gloves, then press **Analyse colours** once. Choose **Match** for similar colours or **Contrast** for opposite ones. Dots suggests the top 3 skins for each main weapon, each with a 0–100 score and a short explanation. **Add to T / CT** puts a pick in your loadout.
-
-**Market Explorer.** Search any skin and see its Steam (and CSFloat) prices. You can add it to your wishlist.
+**Combo Finder.** Try any knife with any gloves.
+- Choose the knife type and finish, and the glove type and finish. Doppler and Gamma Doppler phases (Ruby, Sapphire, Phase 2…) are listed separately. **Colour** narrows the finishes to a main colour.
+- Set the **wear**: click FN, MW, FT, WW or BS, or drag the float slider. Only the exteriors that finish comes in can be picked, and the float stays inside the skin's range.
+- Set the **pattern seed** (0–1000), or press Random. A note explains what the seed changes for that finish (for example the blue on Case Hardened).
+- The pictures are the official 2D artwork with a standard pattern; they don't change with float or seed. **Preview in CS2** opens the game and shows the item with your exact float and seed.
+- See the Steam and Skinport price for the chosen exterior, and a colour match score for the pair.
+- **Save** combos to come back to them, use **Random combo** for ideas, put the pair into your loadout (Terrorist or Counter-Terrorist), or add either piece to your wishlist.
 
 **Skin Workshop.** Try stickers on a weapon:
 - up to five slots, each sticker with a scrape level
@@ -60,25 +70,15 @@ The key is stored in Windows Credential Manager, not in a file. Settings only sh
 
 Sticker positions are approximate, and the preview is 2D.
 
-**Item Inspector.** Everything about one item:
-- float, with exterior labels
-- pattern (paint seed), paint index and collection
-- stickers and how scraped they are
-- every price source and recent CSFloat sales
-- **Inspect in CS2**, which opens the item in the game
-
-**Wishlist.** Skins you want, each with a target price. It shows the total at current prices and at your targets. The **☰** button on an item lets you:
+**Wishlist.** Skins you want, each with a target price. **Add item** searches every skin and shows its current price. The page shows the total at current prices and at your targets. The **☰** button on an item lets you:
 - set an optional float range or pattern (these need a CSFloat key)
 - see a small chart of the prices Dots has recorded for that item
 
-**Valuation.** What your inventory is worth on Steam and CSFloat, and what you'd receive after selling fees (marked "Estimate"). It also shows:
-- value by category, and for knives and gloves
-- each loadout's cost against its budget
-- your planned purchases
+**Settings.** Account and sign-out, currency, the Discord link, **Appearance**, alerts, selling fees, API keys and the item catalogue.
+- **Appearance:** pick any colour for the background, panels, accent and the accent's hover/pressed state, or start from a preset (Graphite & amber, Navy & gold, Carbon & red, Forest & mint, Slate & violet, Daylight). Changes show straight away; on light colours the text turns dark so it stays readable. **Reset to default** brings back the original look.
+- **Background overlay** (off by default): Particles, Fog, Embers, Grid ripple or Aurora. Each one reacts to your mouse and can use any colour and intensity. It pauses while the app is hidden in the tray. If Windows is set to reduce animations, overlays are not shown.
 
-**Settings.** Account and sign-out, currency, the Discord link, alerts, selling fees, API keys and the item catalogue.
-
-**About.** Version, data sources, privacy and the Discord link.
+**About.** Version, data sources, privacy, license and the Discord link.
 
 ## 6. Price alerts and the tray
 
@@ -92,13 +92,15 @@ Checks only run while Dots is running. Closing the window **hides Dots in the tr
 
 - Every price says its source (Steam Market or CSFloat), its currency and how old it is.
 - **Steam lowest listing:** the cheapest offer on the Steam Market right now. **Steam median:** the typical sale price over the last 24 hours.
+- **Skinport lowest listing:** the cheapest offer on Skinport, another marketplace. Skinport answers for every item in one request, so all your items get a price within seconds. Its prices are often lower than Steam's.
+- An item's value uses the CSFloat price if there is one, else Steam, else Skinport.
 - Steam is asked for one price every few seconds, so a large inventory takes a while. If Steam says "too many requests", Dots pauses Steam prices for 30 minutes.
 - Steam's full price history needs a logged-in Steam session, so Dots doesn't use it. Instead, the charts use prices Dots has saved itself.
 
 ## 8. Your data
 
 - Everything is stored on your PC in `%APPDATA%\com.dots.cs2inventory\dots.db`. API keys are in Windows Credential Manager.
-- Dots only contacts Steam, CSFloat (only with your key) and GitHub (for the item list). It has no accounts of its own and no tracking.
+- Dots only contacts Steam, Skinport, CSFloat (only with your key) and GitHub (for the item list). It has no accounts of its own and no tracking.
 - Signing out keeps your data for next time.
 
 ## 9. Update or uninstall

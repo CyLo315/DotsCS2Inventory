@@ -618,4 +618,14 @@ mod tests {
         assert!(parse_skinport("{\"errors\":[]}", "x").is_err());
         assert!(skinport_url("EUR").contains("currency=EUR"));
     }
+
+    #[test]
+    fn skinport_prices_are_stored_and_read_back() {
+        let conn = crate::db::open_in_memory().unwrap();
+        let m = parse_skinport(r#"[{"market_hash_name":"Kilowatt Case","currency":"USD","min_price":0.15,"quantity":5}]"#, &crate::db::now()).unwrap();
+        store(&conn, &m["Kilowatt Case"]).unwrap();
+        let got = latest(&conn, &["Kilowatt Case".to_string()], "USD").unwrap();
+        assert_eq!(got.len(), 1);
+        assert_eq!((got[0].source.as_str(), got[0].amount_cents), ("skinport", 15));
+    }
 }

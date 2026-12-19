@@ -79,3 +79,32 @@ Includes: inspect-link decoder, Steam inventory parsing incl. asset properties, 
 | SmartScreen | Not testable here | Unsigned files built locally carry no "downloaded from the internet" mark, so SmartScreen does not show on this PC; it will for downloaded copies. Steps documented. |
 
 **Rebuilt 2026-12-19** from the cleaned `v1.0.0` tag (which now includes the LICENSE and the About page's License section). The hashes above are for these rebuilt files; the upgrade install was re-checked and the About page shows "Version 1.0.0" and the License section.
+
+---
+
+# Version 1.1.0
+
+**Date:** 2026-12-19 · same PC and account · branch `v1.1`, installed over 1.0.0 (upgrade).
+
+| File | Size | SHA-256 |
+|---|---|---|
+| `DotsCS2Inventory_1.1.0_x64-setup.exe` | 4,021,320 bytes (3.84 MiB) | `04251b06ea544fdc4fca548a594ac4242bcee99c307aeff678d92dd1a5bb0270` |
+| `DotsCS2Inventory_1.1.0_x64_en-US.msi` | 5,767,168 bytes (5.50 MiB) | `35990f7e789d76eaf070a2a8bde0a37f0be14c8ad8a37465abec4a48a941bb59` |
+
+These were built locally and are not published as a GitHub release.
+
+| Check | Result | Notes |
+|---|---|---|
+| Automated tests | Pass | Rust 64 passed (+1 ignored); frontend 81 passed; TypeScript clean. New: combos store, catalogue phase round trip, Skinport parse and storage, inspect-link generator pinned against the Rust decoder, appearance contrast for every preset, Discord unlock rule, price source order. |
+| Upgrade 1.0.0 → 1.1.0 | Pass | Installer exit 0; schema 6 → 8; sign-in, loadout and inventory kept. |
+| Tabs | Pass | Sidebar shows Dashboard, Inventory, Loadout Studio, Combo Finder, Skin Workshop, Wishlist, Settings, About. Old `#/market`, `#/valuation`, `#/match` open the Dashboard. |
+| Inventory inspector | Pass | Clicking an item opens the inspector (6 facts, Inspect in CS2, Skinport row); → moves to the next item; `#/inspect/123` opens `#/inventory?item=123`. |
+| Combo Finder | Pass | Karambit Doppler + Sport Gloves Vice shown with wear chips and seeds; catalogue re-sync lists Black Pearl, Phase 1–4, Ruby, Sapphire; saving, listing and deleting a combo works (test combo removed). |
+| Preview in CS2 | **Not tried in the game** | Links are generated and decode correctly in the Rust tests; opening one in CS2 still needs the owner. |
+| Appearance | Pass | Navy & gold preset and the Embers overlay applied live and were stored; the owner's previous look (default, overlay off) was restored afterwards. |
+| Discord | Pass | Owner's status is "joined", so no extra step after the upgrade; the unlock rule is unit-tested for pending, later and dismissed. |
+| Refresh speed | Pass | Before: inventory refresh 0.47 s, page render 50 ms, Steam prices about 3 s per item (10 items ≈ 30 s). After: Skinport priced 10 of 10 items in 1.9–2.2 s; a repeat call 4 ms; Steam continues in the background, most valuable first. |
+| Startup / memory | Pass | First screen 0.50–0.56 s; app + WebView2 about 508 MB with an overlay running. |
+| Console errors | None | After fixes found in the first run (see below). |
+
+**Found and fixed during the test:** Skinport prices were rejected by an old database CHECK on the `prices` table (fixed by migration 0008, with a test); the start-up catalogue download failed once and did not retry (now retries after 1 and 5 minutes); the Combo Finder showed "Could not load" when nobody lists an exterior on Steam (now shows "No Steam listing" and the Skinport price); the inspector's arrow-key handler failed on events without an element target (guarded).

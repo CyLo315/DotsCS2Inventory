@@ -2,7 +2,7 @@
 
 CS2 companion desktop app for Windows. Read-only: it shows your inventory, plans loadouts, compares Steam Market and CSFloat prices, previews sticker crafts, finds colour-matched skins and tracks a wishlist with price alerts. It never trades, buys, sells or asks for your Steam password.
 
-**Version 1.0.0** · Windows 10/11 x64 · [User guide](docs/USER_GUIDE.md) · [Changelog](CHANGELOG.md) · [Project status](PROJECT_STATUS.md) · [Test report](docs/TEST_REPORT.md) · [GPL-3.0-or-later](LICENSE)
+**Version 1.1.0** · Windows 10/11 x64 · [User guide](docs/USER_GUIDE.md) · [Changelog](CHANGELOG.md) · [Project status](PROJECT_STATUS.md) · [Test report](docs/TEST_REPORT.md) · [GPL-3.0-or-later](LICENSE)
 
 ## Screens
 
@@ -10,8 +10,9 @@ CS2 companion desktop app for Windows. Read-only: it shows your inventory, plans
 |---|---|
 | ![Onboarding](docs/screenshots/01-onboarding-steam.png) | ![Dashboard](docs/screenshots/02-dashboard.png) |
 | ![Inventory](docs/screenshots/phase6-01-inventory-prices.png) | ![Loadout Studio](docs/screenshots/phase5-02-loadout-t.png) |
-| ![Match Finder](docs/screenshots/phase7-01-match-finder.png) | ![Skin Workshop](docs/screenshots/phase7-03-workshop.png) |
-| ![Valuation](docs/screenshots/phase8-01-valuation.png) | ![Wishlist alerts](docs/screenshots/phase8-03-wishlist.png) |
+| ![Combo Finder](docs/screenshots/v11-01-combo-finder.png) | ![Inventory with inspector](docs/screenshots/v11-02-inventory-inspector.png) |
+| ![Appearance settings](docs/screenshots/v11-03-appearance.png) | ![Navy & gold theme with Embers](docs/screenshots/v11-04-dashboard-theme.png) |
+| ![Skin Workshop](docs/screenshots/phase7-03-workshop.png) | ![Wishlist alerts](docs/screenshots/phase8-03-wishlist.png) |
 
 All screenshots are in [docs/screenshots](docs/screenshots).
 
@@ -21,8 +22,8 @@ Two installers are built (both unsigned):
 
 | File | Installs to | Admin rights |
 |---|---|---|
-| `DotsCS2Inventory_1.0.0_x64-setup.exe` (recommended) | `%LOCALAPPDATA%\DotsCS2Inventory`, current user only | No |
-| `DotsCS2Inventory_1.0.0_x64_en-US.msi` | `C:\Program Files\DotsCS2Inventory`, all users | Yes |
+| `DotsCS2Inventory_1.1.0_x64-setup.exe` (recommended) | `%LOCALAPPDATA%\DotsCS2Inventory`, current user only | No |
+| `DotsCS2Inventory_1.1.0_x64_en-US.msi` | `C:\Program Files\DotsCS2Inventory`, all users | Yes |
 
 Install only one of them: they install separate copies. SHA-256 hashes are listed in [docs/TEST_REPORT.md](docs/TEST_REPORT.md#phase-9--100-release-installers).
 
@@ -43,7 +44,8 @@ Step-by-step instructions for using the app are in the [user guide](docs/USER_GU
 │ steam_auth   OpenID 2.0 sign-in via a loopback listener          │
 │ steam        public inventory + asset properties (float, seed)   │
 │ inspect      masked inspect-link decoder (stickers, wear)        │
-│ prices       Steam priceoverview, CSFloat listings/sales, history│
+│ prices       Skinport bulk list, Steam priceoverview, CSFloat,   │
+│              our own price history                               │
 │ catalog      CSGO-API item catalogue, weekly refresh             │
 │ palette      CIELAB colour palettes of skin images               │
 │ http         per-provider rate limits and back-off               │
@@ -66,7 +68,7 @@ Step-by-step instructions for using the app are in the [user guide](docs/USER_GU
 | Frontend | React 19, React Router 7, Tauri API 2 + opener and notification plugins, Inter (Fontsource) |
 | Frontend dev | Vite 8, TypeScript 6, Vitest 5 + jsdom |
 | Rust | tauri 2 (tray-icon), rusqlite 0.44 (bundled SQLite), keyring 3 (windows-native), reqwest 0.12 (rustls), tokio, serde, image 0.25, crc32fast, chrono, thiserror |
-| Data | Steam Community, CSFloat API (your key), [ByMykel/CSGO-API](https://github.com/ByMykel/CSGO-API) (MIT) |
+| Data | Steam Community, Skinport public API, CSFloat API (your key), [ByMykel/CSGO-API](https://github.com/ByMykel/CSGO-API) (MIT) |
 
 ## Build from source
 
@@ -114,7 +116,7 @@ App icon and installer artwork: `src-tauri/icons/source/` (`app-icon.svg` → `n
 src/
   app/          shell, routing, session (onboarding gate), alert scheduler start
   features/     one folder per screen (inventory, loadout, match, market, workshop,
-                inspector, wishlist, valuation, settings, about, onboarding, dashboard)
+                combos, wishlist, settings, about, onboarding, dashboard)
   components/   reusable UI (item art, price tag, float bar, sparkline…)
   services/     typed service layer, prices, fees, alerts
   mocks/        sample data for the browser preview (SAMPLE DATA badge)
