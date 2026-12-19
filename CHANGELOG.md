@@ -2,9 +2,6 @@
 
 All notable changes to DotsCS2Inventory. Versions follow [Semantic Versioning](https://semver.org/).
 
-## Unreleased
-- Licensed under GPL-3.0-or-later: `LICENSE`, package metadata, README and About page.
-
 ## [1.0.0] – 2026-12-18
 
 First production release for Windows 10/11 x64.
@@ -12,6 +9,7 @@ First production release for Windows 10/11 x64.
 ### Added
 - **Release packaging:** version 1.0.0, app icon (graphite tile, amber dots), branded NSIS installer (per-user, no admin) and MSI installer (per-machine), both unsigned. Instructions for the SmartScreen "More info → Run anyway" step.
 - **About page:** version, data sources, "not affiliated with Valve" notice, privacy note, Discord link.
+- **License:** GPL-3.0-or-later (`LICENSE`, package metadata, README and About page).
 - **Docs:** user guide (`docs/USER_GUIDE.md`), final README with architecture and dependencies, this changelog.
 
 ### Changed

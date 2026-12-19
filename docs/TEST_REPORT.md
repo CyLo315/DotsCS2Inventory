@@ -63,8 +63,8 @@ Includes: inspect-link decoder, Steam inventory parsing incl. asset properties, 
 
 | File | Size | SHA-256 |
 |---|---|---|
-| `DotsCS2Inventory_1.0.0_x64-setup.exe` | 3,939,903 bytes (3.76 MiB) | `fda0a9205a06bb5fd2fbd3a49ffe5ac8583101510f44070f30fb5e4fdb24b698` |
-| `DotsCS2Inventory_1.0.0_x64_en-US.msi` | 5,677,056 bytes (5.41 MiB) | `5fc60c6adcd0ec6691eb977c48b10961565e629e4865165904e5cbfe3ca7e65a` |
+| `DotsCS2Inventory_1.0.0_x64-setup.exe` | 3,940,628 bytes (3.76 MiB) | `4ef18007e5abf0a1cde009897c0022e4be27261e6f6e94818b5b5c7f4708a34f` |
+| `DotsCS2Inventory_1.0.0_x64_en-US.msi` | 5,677,056 bytes (5.41 MiB) | `4b5c443192e695110668e69f9ce4f91dad7861c414b5565b975af2276a89a485` |
 
 | Check | Result | Notes |
 |---|---|---|
@@ -77,3 +77,5 @@ Includes: inspect-link decoder, Steam inventory parsing incl. asset properties, 
 | Startup / memory | Pass | First screen 0.53 s; app 34 MB, app + WebView2 490 MB. |
 | MSI | Built and validated, **not installed** | Administrative extract: ProductName DotsCS2Inventory, ProductVersion 1.0.0, Manufacturer Dots, ALLUSERS 1 (per-machine), contains the 1.0.0 exe. A real install needs admin rights and was not run. |
 | SmartScreen | Not testable here | Unsigned files built locally carry no "downloaded from the internet" mark, so SmartScreen does not show on this PC; it will for downloaded copies. Steps documented. |
+
+**Rebuilt 2026-12-19** from the cleaned `v1.0.0` tag (which now includes the LICENSE and the About page's License section). The hashes above are for these rebuilt files; the upgrade install was re-checked and the About page shows "Version 1.0.0" and the License section.
