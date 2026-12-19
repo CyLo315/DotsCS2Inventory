@@ -10,6 +10,7 @@ import { Wishlist } from "../features/wishlist/Wishlist";
 import { ComboFinder } from "../features/combos/ComboFinder";
 import { Settings } from "../features/settings/Settings";
 import { About } from "../features/about/About";
+import { BackgroundOverlay } from "../components/BackgroundOverlay";
 
 /** The main app stays locked until Steam sign-in and the Discord step are done. */
 function RequireOnboarding({ children }: { children: React.ReactNode }) {
@@ -28,6 +29,7 @@ function InspectRedirect() {
 export function App() {
   return (
     <SessionProvider>
+      <BackgroundOverlay />
       <HashRouter>
         <Routes>
           <Route path="/welcome" element={<Onboarding />} />

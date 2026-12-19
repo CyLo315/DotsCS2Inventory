@@ -64,7 +64,7 @@ input[type="range"] { padding: 0; accent-color: var(--accent); background: none;
 .sidebar {
   display: flex; flex-direction: column; gap: 18px;
   padding: 20px 14px;
-  background: linear-gradient(180deg, #111317 0%, #0e1013 100%);
+  background: linear-gradient(180deg, var(--bg-elev) 0%, var(--bg) 100%);
   border-right: 1px solid var(--border);
 }
 .brand { display: flex; align-items: center; gap: 10px; padding: 0 8px; }

@@ -10,6 +10,7 @@ import { formatDate } from "../../services/format";
 import { CSFLOAT_URL, DISCORD_INVITE_URL } from "../../config/links";
 import { Avatar, PageHeader, SampleBadge, Tag } from "../../components/ui";
 import { Icon } from "../../components/Icon";
+import { AppearanceBlock } from "./AppearanceBlock";
 
 const CURRENCIES: Currency[] = ["USD", "EUR", "GBP", "CAD", "AUD"];
 
@@ -62,6 +63,8 @@ export function Settings() {
           ))}
         </div>
       </section>
+
+      <AppearanceBlock />
 
       <AlertsBlock />
 

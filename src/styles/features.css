@@ -1,7 +1,7 @@
 /* Screen-specific styles. */
 
 /* ---------- Onboarding ---------- */
-.onboarding { position: relative; display: grid; grid-template-columns: 1.15fr minmax(440px, 0.85fr); height: 100%; overflow: hidden; background: radial-gradient(ellipse at 20% 30%, #1b1610 0%, var(--bg) 60%); }
+.onboarding { position: relative; display: grid; grid-template-columns: 1.15fr minmax(440px, 0.85fr); height: 100%; overflow: hidden; background: radial-gradient(ellipse at 20% 30%, color-mix(in srgb, var(--accent) 8%, var(--bg)) 0%, var(--bg) 60%); }
 .onboarding__art { position: relative; overflow: hidden; }
 .onboarding__glow { position: absolute; inset: 0; background: radial-gradient(circle at 45% 50%, rgba(242, 160, 61, 0.18), transparent 55%); pointer-events: none; }
 .onboarding__weapon { position: absolute; width: 62%; filter: drop-shadow(0 30px 40px rgba(0, 0, 0, 0.7)); animation: float-in 900ms var(--ease) both; }
@@ -10,7 +10,7 @@
 .onboarding__weapon--2 { left: 2%; top: 52%; width: 58%; transform: rotate(6deg); animation-delay: 220ms; opacity: 0.85; }
 .onboarding__weapon--3 { left: 30%; top: 72%; width: 52%; transform: rotate(-4deg); animation-delay: 320ms; opacity: 0.7; }
 @keyframes float-in { from { opacity: 0; translate: 0 18px; } }
-.onboarding__panel { position: relative; z-index: 1; display: flex; flex-direction: column; justify-content: center; gap: 28px; padding: 48px 56px; background: linear-gradient(90deg, rgba(13, 15, 18, 0) 0%, rgba(13, 15, 18, 0.92) 12%, var(--bg) 100%); }
+.onboarding__panel { position: relative; z-index: 1; display: flex; flex-direction: column; justify-content: center; gap: 28px; padding: 48px 56px; background: linear-gradient(90deg, transparent 0%, color-mix(in srgb, var(--bg) 92%, transparent) 12%, var(--bg) 100%); }
 .onboarding__card { display: flex; flex-direction: column; gap: 16px; padding: 28px; background: rgba(23, 26, 31, 0.85); border: 1px solid var(--border); border-radius: 18px; box-shadow: var(--shadow); backdrop-filter: blur(6px); animation: pop var(--t-med) var(--ease); }
 .onboarding__card h2 { font-size: 22px; }
 .onboarding__card p { color: var(--text-2); }
@@ -529,3 +529,25 @@
 .combo-saved__art .item-art--sm { width: 72px; }
 .combo-saved__text { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 @media (max-width: 1200px) { .combo-grid, .combo-summary { grid-template-columns: 1fr; } }
+
+/* Appearance */
+.bg-overlay { position: fixed; inset: 0; z-index: 0; pointer-events: none; }
+.shell, .onboarding, .boot { position: relative; z-index: 1; }
+.preset-row { display: flex; flex-wrap: wrap; gap: 10px; }
+.preset { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text-2); cursor: pointer; }
+.preset:hover { border-color: var(--accent); }
+.preset__swatch { display: flex; align-items: flex-end; gap: 4px; width: 92px; height: 46px; padding: 6px; border-radius: 8px; box-sizing: border-box; }
+.preset__swatch span:first-child { flex: 2; height: 100%; border-radius: 5px; }
+.preset__swatch span:last-child { flex: 1; height: 45%; border-radius: 5px; }
+.color-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; width: 100%; }
+.color-field { display: flex; flex-direction: column; gap: 6px; }
+.color-field__row { display: flex; gap: 8px; align-items: center; }
+.color-field input[type="color"] { width: 44px; height: 34px; padding: 2px; border-radius: 8px; border: 1px solid var(--border); background: var(--surface-2); cursor: pointer; }
+.color-field .mono { width: 110px; }
+.appearance-sample { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 12px; border-radius: 10px; background: var(--surface-2); width: 100%; box-sizing: border-box; }
+.overlay-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; width: 100%; }
+.overlay-grid.is-off { opacity: 0.5; }
+.overlay-option { display: flex; flex-direction: column; gap: 4px; padding: 10px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); text-align: left; cursor: pointer; }
+.overlay-option small { color: var(--muted); font-size: 11.5px; }
+.overlay-option.is-on { border-color: var(--accent); background: var(--accent-soft); }
+@media (max-width: 1200px) { .overlay-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }

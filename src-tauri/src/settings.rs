@@ -24,6 +24,9 @@ fn validate(key: &str, value: &str) -> AppResult<()> {
         // UI preferences stored as a small JSON object.
         "inventory_filters" if value.len() <= 4096 && serde_json::from_str::<serde_json::Value>(value).is_ok_and(|v| v.is_object()) => Ok(()),
         "inventory_filters" => Err(AppError::invalid("Filters must be a JSON object up to 4 KB")),
+        // Colours and background overlay chosen in Settings → Appearance.
+        "appearance" if value.len() <= 2048 && serde_json::from_str::<serde_json::Value>(value).is_ok_and(|v| v.is_object()) => Ok(()),
+        "appearance" => Err(AppError::invalid("Appearance must be a JSON object up to 2 KB")),
         // Fee percentages for "you'd receive" estimates.
         "steam_fee_pct" | "cs2_game_fee_pct" | "csfloat_fee_pct" if value.parse::<f64>().is_ok_and(|v| (0.0..=50.0).contains(&v)) => Ok(()),
         "steam_fee_pct" | "cs2_game_fee_pct" | "csfloat_fee_pct" => Err(AppError::invalid("Fees must be a number from 0 to 50 (percent)")),
@@ -45,6 +48,7 @@ pub fn set(conn: &Connection, key: &str, value: &str) -> AppResult<()> {
 pub const READABLE: &[&str] = &[
     "currency",
     "inventory_filters",
+    "appearance",
     "steam_fee_pct",
     "cs2_game_fee_pct",
     "csfloat_fee_pct",
@@ -87,6 +91,8 @@ mod tests {
         set(&conn, "alert_interval_min", "30").unwrap();
         assert!(set(&conn, "alert_interval_min", "1").is_err());
         assert!(set(&conn, "inventory_filters", &format!("{{\"x\":\"{}\"}}", "a".repeat(5000))).is_err());
+        set(&conn, "appearance", r##"{"bg":"#0d0f12","overlay":{"mode":"embers"}}"##).unwrap();
+        assert!(set(&conn, "appearance", "\"red\"").is_err());
     }
 
     #[test]
