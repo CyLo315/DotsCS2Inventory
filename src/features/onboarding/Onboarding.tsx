@@ -36,9 +36,10 @@ export function Onboarding() {
     }
   };
 
-  const finish = async (join: boolean) => {
-    if (join) await openExternal(DISCORD_INVITE_URL);
-    await setDiscord(join ? "joined" : "later");
+  // Joining the Discord is required to continue; clicking Join opens the invite (membership itself cannot be checked).
+  const join = async () => {
+    await openExternal(DISCORD_INVITE_URL);
+    await setDiscord("joined");
     navigate("/dashboard");
   };
 
@@ -121,15 +122,12 @@ export function Onboarding() {
               <div className="discord-card__icon"><Icon name="chat" size={26} /></div>
               <div>
                 <h2>Join the Dots Discord</h2>
-                <p>Get update news, report bugs and share loadouts with other players.</p>
+                <p>Get update news, report bugs and share loadouts with other players. Join the Discord to start using the app.</p>
               </div>
             </div>
             <div className="onboarding__actions">
-              <button className="btn btn--primary btn--lg" onClick={() => finish(true)}>
-                <Icon name="external" />Join Discord
-              </button>
-              <button className="btn btn--ghost btn--lg" onClick={() => finish(false)}>
-                Maybe later
+              <button className="btn btn--primary btn--lg" onClick={join}>
+                <Icon name="external" />Join Discord and continue
               </button>
             </div>
           </div>

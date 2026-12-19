@@ -7,14 +7,12 @@ import { samplePriceHistory } from "../../mocks/sampleData";
 import { ItemArt, Loading, PageHeader, PriceTag, Sparkline } from "../../components/ui";
 import { Icon } from "../../components/Icon";
 import { useSession } from "../../app/session";
-import { openExternal } from "../../services/external";
-import { DISCORD_INVITE_URL } from "../../config/links";
 import { EMPTY_PRICES, bestPrice, itemValue } from "../../services/prices";
 
 export function Dashboard() {
   const { data: items, origin, loading, error } = useService(() => inventoryService.getInventory(), []);
   const sample = origin === "sample";
-  const { profile, discordJoined, discord, setDiscord } = useSession();
+  const { profile } = useSession();
   const navigate = useNavigate();
 
   const stats = useMemo(() => {
@@ -52,19 +50,6 @@ export function Dashboard() {
   return (
     <div className="page">
       <PageHeader sample={sample} title={`Welcome back${profile ? `, ${profile.personaName.replace(" (sample)", "")}` : ""}`} subtitle="Overview of your inventory and its market value." />
-      {discord === "later" && (
-        <section className="discord-banner">
-          <div className="discord-card__icon"><Icon name="chat" size={22} /></div>
-          <div className="discord-banner__text">
-            <strong>Join the Dots Discord</strong>
-            <span>Update news, bug reports and loadout sharing.</span>
-          </div>
-          <button className="btn btn--primary" onClick={async () => { await openExternal(DISCORD_INVITE_URL); await setDiscord("joined"); }}>
-            <Icon name="external" />Join Discord
-          </button>
-          <button className="btn btn--ghost" onClick={() => setDiscord("dismissed")}>Dismiss</button>
-        </section>
-      )}
       {error ? (
         <div className="notice notice--error">
           <Icon name="info" size={16} />
@@ -151,9 +136,6 @@ export function Dashboard() {
               <button className="quick__btn" onClick={() => navigate("/loadout")}><Icon name="loadout" />Plan a loadout</button>
               <button className="quick__btn" onClick={() => navigate("/combos")}><Icon name="combo" />Try knife and glove combos</button>
               <button className="quick__btn" onClick={() => navigate("/workshop")}><Icon name="workshop" />Try sticker crafts</button>
-              {!discordJoined && (
-                <button className="quick__btn quick__btn--accent" onClick={() => openExternal(DISCORD_INVITE_URL)}><Icon name="chat" />Join the Discord</button>
-              )}
             </section>
           </div>
         </>

@@ -14,11 +14,14 @@ type SessionApi = SessionState & {
   signOut: () => Promise<void>;
 };
 
+/** Only joining the Discord unlocks the app; "later" or "dismissed" from older versions show the Discord step again. */
+export const discordUnlocks = (status: DiscordStatus) => status === "joined";
+
 /** Dev-only shortcuts for screenshots: ?demo=1 skips onboarding, ?demo=discord opens the Discord step. */
 function demoSession(): SessionState | null {
   const demo = import.meta.env.DEV ? new URLSearchParams(window.location.search).get("demo") : null;
   if (demo !== "1" && demo !== "discord") return null;
-  return { profile: sampleProfile, discord: demo === "1" ? "later" : "pending", currency: "USD" };
+  return { profile: sampleProfile, discord: demo === "1" ? "joined" : "pending", currency: "USD" };
 }
 
 const Ctx = createContext<SessionApi | null>(null);
@@ -47,7 +50,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     () => ({
       ...s,
       loading,
-      discordStepDone: s.discord !== "pending",
+      discordStepDone: discordUnlocks(s.discord),
       discordJoined: s.discord === "joined",
       signIn: async () => {
         const profile = await sessionService.signIn();

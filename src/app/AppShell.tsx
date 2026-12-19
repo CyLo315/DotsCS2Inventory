@@ -4,8 +4,6 @@ import { startAlertScheduler } from "../services/alerts";
 import { Icon, type IconName } from "../components/Icon";
 import { Avatar } from "../components/ui";
 import { useSession } from "./session";
-import { openExternal } from "../services/external";
-import { DISCORD_INVITE_URL } from "../config/links";
 
 const NAV: { to: string; label: string; icon: IconName }[] = [
   { to: "/dashboard", label: "Dashboard", icon: "dashboard" },
@@ -17,7 +15,7 @@ const NAV: { to: string; label: string; icon: IconName }[] = [
 ];
 
 export function AppShell() {
-  const { profile, discordJoined } = useSession();
+  const { profile } = useSession();
   const navigate = useNavigate();
   // Wishlist price checks run while the app is open or hidden in the tray.
   useEffect(() => startAlertScheduler(), []);
@@ -40,12 +38,6 @@ export function AppShell() {
           ))}
         </nav>
         <div className="sidebar__foot">
-          {!discordJoined && (
-            <button className="sidebar__discord" onClick={() => openExternal(DISCORD_INVITE_URL)}>
-              <Icon name="chat" size={16} />
-              Join the Discord
-            </button>
-          )}
           <NavLink to="/settings" className={({ isActive }) => `nav__link ${isActive ? "is-active" : ""}`}>
             <Icon name="settings" />
             <span>Settings</span>
