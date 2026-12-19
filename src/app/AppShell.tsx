@@ -11,12 +11,9 @@ const NAV: { to: string; label: string; icon: IconName }[] = [
   { to: "/dashboard", label: "Dashboard", icon: "dashboard" },
   { to: "/inventory", label: "Inventory", icon: "inventory" },
   { to: "/loadout", label: "Loadout Studio", icon: "loadout" },
-  { to: "/match", label: "Match Finder", icon: "trend" },
-  { to: "/market", label: "Market Explorer", icon: "market" },
+  { to: "/combos", label: "Combo Finder", icon: "combo" },
   { to: "/workshop", label: "Skin Workshop", icon: "workshop" },
-  { to: "/inspect", label: "Item Inspector", icon: "inspect" },
   { to: "/wishlist", label: "Wishlist", icon: "wishlist" },
-  { to: "/valuation", label: "Valuation", icon: "trend" },
 ];
 
 export function AppShell() {

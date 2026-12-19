@@ -23,6 +23,8 @@ export type CatalogSkin = {
   /** Weapon and paint indices (from the synced catalogue) for CSFloat searches. */
   defIndex?: number | null;
   paintIndex?: number | null;
+  /** Doppler / Gamma Doppler variant ("Phase 2", "Ruby", ...); each variant is its own catalogue entry. */
+  phase?: string | null;
 };
 
 export type Sticker = {

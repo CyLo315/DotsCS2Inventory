@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
 import { priceService, wishlistService } from "../../services";
 import { useService } from "../../services/useService";
 import type { WishlistEntry } from "../../services/types";
@@ -9,15 +8,17 @@ import { isTauri } from "../../services/backend";
 import { checkNow, lastWishlistCheck, onWishlistCheck, type CheckResult } from "../../services/alerts";
 import { Empty, ItemArt, Loading, PageHeader, PriceTag, Sparkline } from "../../components/ui";
 import { Icon } from "../../components/Icon";
+import { AddWishModal } from "./AddWishModal";
 
 export function Wishlist() {
-  const { data, loading, origin } = useService(() => wishlistService.getWishlist(), []);
+  const [reload, setReload] = useState(0);
+  const [adding, setAdding] = useState(false);
+  const { data, loading, origin } = useService(() => wishlistService.getWishlist(), [reload]);
   const [entries, setEntries] = useState<WishlistEntry[]>([]);
   const [progress, setProgress] = useState<string | null>(null);
   const [errors, setErrors] = useState<string[]>([]);
   const [check, setCheck] = useState<CheckResult | null>(lastWishlistCheck());
   const [open, setOpen] = useState<string | null>(null);
-  const navigate = useNavigate();
 
   useEffect(() => {
     if (data) setEntries(data);
@@ -84,7 +85,7 @@ export function Wishlist() {
                 </button>
               </>
             )}
-            <button className="btn" onClick={() => navigate("/market")}><Icon name="plus" />Add from market</button>
+            <button className="btn btn--primary" onClick={() => setAdding(true)}><Icon name="plus" />Add item</button>
           </>
         }
       />
@@ -105,10 +106,12 @@ export function Wishlist() {
       {errors.map((e) => <p key={e} className="form-error">{e}</p>)}
       {check?.errors.slice(0, 3).map((e) => <p key={e} className="muted">{e}</p>)}
 
+      {adding && <AddWishModal onClose={() => setAdding(false)} onAdded={() => setReload((n) => n + 1)} />}
+
       {loading ? (
         <Loading />
       ) : entries.length === 0 ? (
-        <Empty title="Your wishlist is empty" hint="Add items from the Market Explorer, an item's detail panel, the Match Finder or a sticker craft." />
+        <Empty title="Your wishlist is empty" hint="Use Add item, the Wishlist button on an item in your Inventory, the Combo Finder or a sticker craft." />
       ) : (
         <div className="wish-list">
           {entries.map((e) => {

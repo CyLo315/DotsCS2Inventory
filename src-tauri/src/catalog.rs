@@ -68,6 +68,9 @@ struct RawSkin {
     team: Option<Named>,
     #[serde(default)]
     image: Option<String>,
+    /// Doppler / Gamma Doppler variant ("Phase 2", "Ruby", ...); each has its own paint index and image.
+    #[serde(default)]
+    phase: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -121,6 +124,7 @@ pub struct CatalogRow {
     pub effect: Option<String>,
     pub tournament: Option<String>,
     pub image: Option<String>,
+    pub phase: Option<String>,
 }
 
 #[derive(Debug, Default, PartialEq)]
@@ -190,6 +194,7 @@ pub fn parse_skins(json: &str) -> AppResult<Parsed> {
             souvenir: s.souvenir.unwrap_or(false),
             team: s.team.as_ref().and_then(Named::id_str),
             image: s.image,
+            phase: s.phase.filter(|p| !p.is_empty()),
             name: s.name,
             ..Default::default()
         });
@@ -250,14 +255,14 @@ pub fn store(conn: &mut Connection, kind: &str, rows: &[CatalogRow]) -> AppResul
         let mut stmt = tx.prepare(
             "INSERT OR REPLACE INTO item_catalog (id, kind, name, market_hash_name, weapon_id, weapon_name, category, pattern,
                rarity_name, rarity_color, min_float, max_float, stattrak, souvenir, team, sticker_type, effect, tournament, image, updated_at,
-               def_index, paint_index)
-             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22)",
+               def_index, paint_index, phase)
+             VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22, ?23)",
         )?;
         for r in rows {
             stmt.execute(params![
                 r.id, r.kind, r.name, r.market_hash_name, r.weapon_id, r.weapon_name, r.category, r.pattern, r.rarity_name,
                 r.rarity_color, r.min_float, r.max_float, r.stattrak, r.souvenir, r.team, r.sticker_type, r.effect, r.tournament,
-                r.image, ts, r.def_index, r.paint_index
+                r.image, ts, r.def_index, r.paint_index, r.phase
             ])?;
         }
     }
@@ -293,6 +298,9 @@ pub struct CatalogSkin {
     pub def_index: Option<u32>,
     #[serde(default)]
     pub paint_index: Option<u32>,
+    /// Doppler / Gamma Doppler phase, when the finish has variants.
+    #[serde(default)]
+    pub phase: Option<String>,
 }
 
 #[derive(Debug, Serialize, Clone, PartialEq)]
@@ -324,7 +332,7 @@ fn like(q: &Option<String>) -> String {
     format!("%{}%", q.as_deref().unwrap_or("").trim().replace('%', "").replace('_', ""))
 }
 
-const SKIN_COLUMNS: &str = "id, name, weapon_id, weapon_name, category, pattern, rarity_name, rarity_color, min_float, max_float, stattrak, team, image, def_index, paint_index";
+const SKIN_COLUMNS: &str = "id, name, weapon_id, weapon_name, category, pattern, rarity_name, rarity_color, min_float, max_float, stattrak, team, image, def_index, paint_index, phase";
 
 fn skin_from_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<CatalogSkin> {
     Ok(CatalogSkin {
@@ -345,6 +353,7 @@ fn skin_from_row(r: &rusqlite::Row<'_>) -> rusqlite::Result<CatalogSkin> {
         image: r.get::<_, Option<String>>(12)?.unwrap_or_default(),
         def_index: r.get(13)?,
         paint_index: r.get(14)?,
+        phase: r.get(15)?,
     })
 }
 
@@ -453,7 +462,7 @@ mod tests {
        "image":"https://example.com/ak.png","extra":"ignored"},
       {"id":"skin-2","name":"Bad float","min_float":3.0,"image":"https://example.com/x.png"},
       {"id":"skin-3","name":"No image"},
-      {"id":"skin-4","name":"Weird colour","rarity":{"name":"Covert","color":"red"},"image":"https://example.com/y.png"},
+      {"id":"skin-4","name":"Weird colour","rarity":{"name":"Covert","color":"red"},"image":"https://example.com/y.png","phase":"Ruby"},
       {"name":"missing id"}
     ]"##;
 
@@ -475,6 +484,15 @@ mod tests {
         assert_eq!((ak.def_index, ak.paint_index), (Some(7), Some(282)));
         assert!(ak.stattrak);
         assert_eq!(p.rows[1].rarity_color, None, "invalid colours are dropped");
+        assert_eq!((ak.phase.as_deref(), p.rows[1].phase.as_deref()), (None, Some("Ruby")), "Doppler phases are kept");
+    }
+
+    #[test]
+    fn phase_round_trips_through_the_database() {
+        let mut conn = crate::db::open_in_memory().unwrap();
+        store(&mut conn, "skin", &parse_skins(SKINS).unwrap().rows).unwrap();
+        let skins = list_skins(&conn, &None, &None, &None, 10).unwrap();
+        assert_eq!(skins.iter().find(|s| s.id == "skin-4").unwrap().phase.as_deref(), Some("Ruby"));
     }
 
     #[test]

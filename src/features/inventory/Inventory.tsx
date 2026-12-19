@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { inventoryService, priceService, uiSettingsService } from "../../services";
 import { BackendError, isTauri } from "../../services/backend";
 import type { InventoryItem, InventorySnapshot, Wear } from "../../services/types";
@@ -55,7 +55,13 @@ export function Inventory() {
   const [error, setError] = useState<{ title: string; text: string } | null>(null);
   const [f, setF] = useState<InventoryFilters>(DEFAULT_FILTERS);
   const [filtersLoaded, setFiltersLoaded] = useState(false);
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [params, setParams] = useSearchParams();
+  const [selectedId, setSelectedIdState] = useState<string | null>(params.get("item"));
+  // Keep the open item in the URL so other pages can link to it (/inventory?item=<assetId>).
+  const setSelectedId = (id: string | null) => {
+    setSelectedIdState(id);
+    setParams(id ? { item: id } : {}, { replace: true });
+  };
   const [compareMode, setCompareMode] = useState(false);
   const [compareIds, setCompareIds] = useState<string[]>([]);
   const [showCompare, setShowCompare] = useState(false);
@@ -133,6 +139,7 @@ export function Inventory() {
   const activeFilters = (Object.keys(DEFAULT_FILTERS) as (keyof InventoryFilters)[]).filter((k) => k !== "view" && k !== "sort" && f[k] !== DEFAULT_FILTERS[k]).length;
 
   const selected = data.find((i) => i.assetId === selectedId) ?? null;
+  const selIndex = selected ? items.findIndex((i) => i.assetId === selected.assetId) : -1;
   const total = items.reduce((s, i) => s + itemValue(i), 0);
   const live = snap?.origin === "live";
   const desktop = isTauri();
@@ -311,7 +318,10 @@ export function Inventory() {
       {selected && !compareMode && (
         <ItemDetailPanel
           item={selected}
+          live={live}
           onClose={() => setSelectedId(null)}
+          onPrev={selIndex > 0 ? () => setSelectedId(items[selIndex - 1].assetId) : undefined}
+          onNext={selIndex >= 0 && selIndex < items.length - 1 ? () => setSelectedId(items[selIndex + 1].assetId) : undefined}
           onPrices={async () => setSnap(await inventoryService.reloadPrices())}
         />
       )}

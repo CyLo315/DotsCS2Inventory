@@ -1,4 +1,4 @@
-//! Repositories for accounts, onboarding, loadouts, wishlists, sticker crafts, prices and inventory cache.
+//! Repositories for accounts, onboarding, loadouts, wishlists, sticker crafts, combos, prices and inventory cache.
 use crate::db::now;
 use crate::error::{AppError, AppResult};
 use rusqlite::{params, Connection, OptionalExtension};
@@ -479,6 +479,72 @@ pub fn craft_delete(conn: &Connection, id: i64) -> AppResult<()> {
     Ok(())
 }
 
+// ---------- Knife + glove combos ----------
+
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
+#[serde(rename_all = "camelCase")]
+pub struct Combo {
+    #[serde(default)]
+    pub id: i64,
+    pub name: String,
+    pub knife_id: String,
+    pub knife_float: f64,
+    pub knife_seed: i64,
+    pub glove_id: String,
+    pub glove_float: f64,
+    pub glove_seed: i64,
+    #[serde(default)]
+    pub created_at: String,
+}
+
+pub fn combo_save(conn: &Connection, c: &Combo) -> AppResult<i64> {
+    let name = c.name.trim();
+    if name.is_empty() || name.chars().count() > 60 || c.knife_id.is_empty() || c.glove_id.is_empty() {
+        return Err(AppError::invalid("A combo needs a name (1 to 60 characters), a knife and gloves"));
+    }
+    for f in [c.knife_float, c.glove_float] {
+        if !(0.0..=1.0).contains(&f) {
+            return Err(AppError::invalid("Float values must be between 0 and 1"));
+        }
+    }
+    for p in [c.knife_seed, c.glove_seed] {
+        if !(0..=1000).contains(&p) {
+            return Err(AppError::invalid("Pattern seeds must be between 0 and 1000"));
+        }
+    }
+    conn.execute(
+        "INSERT INTO combos (name, knife_id, knife_float, knife_seed, glove_id, glove_float, glove_seed, created_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8)",
+        params![name, c.knife_id, c.knife_float, c.knife_seed, c.glove_id, c.glove_float, c.glove_seed, now()],
+    )?;
+    Ok(conn.last_insert_rowid())
+}
+
+pub fn combo_list(conn: &Connection) -> AppResult<Vec<Combo>> {
+    let mut stmt = conn.prepare(
+        "SELECT id, name, knife_id, knife_float, knife_seed, glove_id, glove_float, glove_seed, created_at FROM combos ORDER BY id DESC",
+    )?;
+    let rows = stmt.query_map([], |r| {
+        Ok(Combo {
+            id: r.get(0)?,
+            name: r.get(1)?,
+            knife_id: r.get(2)?,
+            knife_float: r.get(3)?,
+            knife_seed: r.get(4)?,
+            glove_id: r.get(5)?,
+            glove_float: r.get(6)?,
+            glove_seed: r.get(7)?,
+            created_at: r.get(8)?,
+        })
+    })?;
+    Ok(rows.collect::<Result<_, _>>()?)
+}
+
+pub fn combo_delete(conn: &Connection, id: i64) -> AppResult<()> {
+    conn.execute("DELETE FROM combos WHERE id = ?1", [id])?;
+    Ok(())
+}
+
 // ---------- Prices and inventory cache (used from Phase 4/6 on) ----------
 
 #[allow(dead_code)]
@@ -549,6 +615,30 @@ mod tests {
     use super::*;
     use crate::db::open_in_memory;
     use serde_json::json;
+
+    #[test]
+    fn combos_save_validate_and_list() {
+        let conn = open_in_memory().unwrap();
+        let c = Combo {
+            id: 0,
+            name: "Blue set".into(),
+            knife_id: "skin-k".into(),
+            knife_float: 0.012,
+            knife_seed: 661,
+            glove_id: "skin-g".into(),
+            glove_float: 0.3,
+            glove_seed: 12,
+            created_at: String::new(),
+        };
+        let id = combo_save(&conn, &c).unwrap();
+        let list = combo_list(&conn).unwrap();
+        assert_eq!((list.len(), list[0].id, list[0].knife_seed), (1, id, 661));
+        assert!(combo_save(&conn, &Combo { knife_float: 1.5, ..c.clone() }).is_err());
+        assert!(combo_save(&conn, &Combo { glove_seed: 1001, ..c.clone() }).is_err());
+        assert!(combo_save(&conn, &Combo { name: " ".into(), ..c.clone() }).is_err());
+        combo_delete(&conn, id).unwrap();
+        assert!(combo_list(&conn).unwrap().is_empty());
+    }
 
     #[test]
     fn account_sign_in_and_out() {

@@ -3,7 +3,7 @@ use crate::catalog::{self, CatalogSkin, CatalogStatus, CatalogSticker};
 use crate::error::{AppError, AppResult};
 use crate::secrets::{self, SecretName};
 use crate::settings;
-use crate::store::{self, Account, Loadout, LoadoutSummary, Pick, SlotPick, StickerCraft, WishlistItem};
+use crate::store::{self, Account, Combo, Loadout, LoadoutSummary, Pick, SlotPick, StickerCraft, WishlistItem};
 use crate::{palette, prices, steam, steam_auth};
 use crate::AppState;
 use serde::Serialize;
@@ -324,6 +324,21 @@ pub fn craft_save(state: State<'_, AppState>, craft: StickerCraft) -> Cmd<i64> {
 #[tauri::command]
 pub fn craft_delete(state: State<'_, AppState>, id: i64) -> Cmd<()> {
     with_db(&state, |c| store::craft_delete(c, id))
+}
+
+#[tauri::command]
+pub fn combo_list(state: State<'_, AppState>) -> Cmd<Vec<Combo>> {
+    with_db(&state, |c| store::combo_list(c))
+}
+
+#[tauri::command]
+pub fn combo_save(state: State<'_, AppState>, combo: Combo) -> Cmd<i64> {
+    with_db(&state, |c| store::combo_save(c, &combo))
+}
+
+#[tauri::command]
+pub fn combo_delete(state: State<'_, AppState>, id: i64) -> Cmd<()> {
+    with_db(&state, |c| store::combo_delete(c, id))
 }
 
 // ---------- Prices ----------

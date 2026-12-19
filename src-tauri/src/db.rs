@@ -11,6 +11,7 @@ const MIGRATIONS: &[(i64, &str)] = &[
     (4, include_str!("../migrations/0004_prices.sql")),
     (5, include_str!("../migrations/0005_palettes.sql")),
     (6, include_str!("../migrations/0006_alerts.sql")),
+    (7, include_str!("../migrations/0007_combos.sql")),
 ];
 
 pub fn now() -> String {

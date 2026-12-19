@@ -196,6 +196,15 @@ mod tests {
     }
 
     #[test]
+    fn decodes_links_generated_by_the_combo_finder() {
+        // Produced by src/services/inspectGen.ts (see inspectGen.test.ts): Karambit Doppler Phase 1, float 0.0123, seed 661.
+        let d = decode("steam://run/730//+csgo_econ_action_preview%200018FB0320A2032806300338F08BA6E20340950572CAF244").unwrap();
+        assert_eq!((d.def_index, d.paint_index, d.rarity, d.quality, d.paint_seed), (Some(507), Some(418), Some(6), Some(3), Some(661)));
+        assert!((d.paint_wear.unwrap() - 0.0123).abs() < 1e-7);
+        assert_eq!((d.item_id, d.account_id), (None, None));
+    }
+
+    #[test]
     fn accepts_space_and_bare_token_forms() {
         assert!(decode(&format!("steam://run/730//+csgo_econ_action_preview {CERT}")).is_some());
         assert!(decode(CERT).is_some());

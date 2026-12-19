@@ -111,7 +111,7 @@ export function Dashboard() {
                 {stats.top.map((i, idx) => {
                   const n = splitName(i.skin.name);
                   return (
-                    <button key={i.assetId} className="top-row" onClick={() => navigate(`/inspect/${i.assetId}`)}>
+                    <button key={i.assetId} className="top-row" onClick={() => navigate(`/inventory?item=${i.assetId}`)}>
                       <span className="top-row__rank">{idx + 1}</span>
                       <ItemArt src={i.skin.image} alt={i.skin.name} rarity={i.skin.rarity} size="sm" />
                       <span className="top-row__name"><strong>{n.weapon}</strong><small>{n.finish} · {i.wear}</small></span>
@@ -143,13 +143,13 @@ export function Dashboard() {
                 <li>CSFloat (lowest listing)<b>{stats.csfloatPriced} items</b></li>
                 <li>No price yet<b>{items.length - stats.priced} items</b></li>
               </ul>
-              <p className="muted dash-note">Price history on Steam needs a logged-in session, which this app never uses. Recent CSFloat sales appear in the Item Inspector.</p>
+              <p className="muted dash-note">Price history on Steam needs a logged-in session, which this app never uses. Recent CSFloat sales appear when you open an item in the Inventory.</p>
             </section>
 
             <section className="panel quick">
               <div className="panel__head"><h2>Jump in</h2></div>
               <button className="quick__btn" onClick={() => navigate("/loadout")}><Icon name="loadout" />Plan a loadout</button>
-              <button className="quick__btn" onClick={() => navigate("/market")}><Icon name="market" />Browse the market</button>
+              <button className="quick__btn" onClick={() => navigate("/combos")}><Icon name="combo" />Try knife and glove combos</button>
               <button className="quick__btn" onClick={() => navigate("/workshop")}><Icon name="workshop" />Try sticker crafts</button>
               {!discordJoined && (
                 <button className="quick__btn quick__btn--accent" onClick={() => openExternal(DISCORD_INVITE_URL)}><Icon name="chat" />Join the Discord</button>

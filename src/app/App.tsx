@@ -1,16 +1,13 @@
-import { HashRouter, Navigate, Route, Routes } from "react-router-dom";
+import { HashRouter, Navigate, Route, Routes, useParams } from "react-router-dom";
 import { SessionProvider, useSession } from "./session";
 import { AppShell } from "./AppShell";
 import { Onboarding } from "../features/onboarding/Onboarding";
 import { Dashboard } from "../features/dashboard/Dashboard";
 import { Inventory } from "../features/inventory/Inventory";
 import { LoadoutStudio } from "../features/loadout/LoadoutStudio";
-import { MarketExplorer } from "../features/market/MarketExplorer";
 import { SkinWorkshop } from "../features/workshop/SkinWorkshop";
-import { ItemInspector } from "../features/inspector/ItemInspector";
 import { Wishlist } from "../features/wishlist/Wishlist";
-import { MatchFinder } from "../features/match/MatchFinder";
-import { Valuation } from "../features/valuation/Valuation";
+import { ComboFinder } from "../features/combos/ComboFinder";
 import { Settings } from "../features/settings/Settings";
 import { About } from "../features/about/About";
 
@@ -20,6 +17,12 @@ function RequireOnboarding({ children }: { children: React.ReactNode }) {
   if (loading) return <div className="boot"><span className="spinner" />Loading…</div>;
   if (!profile || !discordStepDone) return <Navigate to="/welcome" replace />;
   return <>{children}</>;
+}
+
+/** The Item Inspector now lives inside the Inventory; old links open the item there. */
+function InspectRedirect() {
+  const { assetId } = useParams();
+  return <Navigate to={`/inventory?item=${assetId ?? ""}`} replace />;
 }
 
 export function App() {
@@ -38,13 +41,11 @@ export function App() {
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/inventory" element={<Inventory />} />
             <Route path="/loadout" element={<LoadoutStudio />} />
-            <Route path="/market" element={<MarketExplorer />} />
             <Route path="/workshop" element={<SkinWorkshop />} />
-            <Route path="/inspect" element={<ItemInspector />} />
-            <Route path="/inspect/:assetId" element={<ItemInspector />} />
+            <Route path="/inspect" element={<Navigate to="/inventory" replace />} />
+            <Route path="/inspect/:assetId" element={<InspectRedirect />} />
             <Route path="/wishlist" element={<Wishlist />} />
-            <Route path="/match" element={<MatchFinder />} />
-            <Route path="/valuation" element={<Valuation />} />
+            <Route path="/combos" element={<ComboFinder />} />
             <Route path="/settings" element={<Settings />} />
             <Route path="/about" element={<About />} />
           </Route>
