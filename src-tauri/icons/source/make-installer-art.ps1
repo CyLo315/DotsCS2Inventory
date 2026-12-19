@@ -1,4 +1,4 @@
-# Draws the installer artwork (24-bit BMPs) in the app's graphite/amber style.
+# Draws the installer artwork (24-bit BMPs): the app logo (app-icon.png) on graphite.
 # Run from anywhere: powershell -ExecutionPolicy Bypass -File make-installer-art.ps1
 Add-Type -AssemblyName System.Drawing
 $out = Join-Path $PSScriptRoot "..\installer"
@@ -22,27 +22,28 @@ function Fill-Graphite($g, $x, $y, $w, $h) {
   $brush = New-Object Drawing.Drawing2D.LinearGradientBrush ([Drawing.Rectangle]::new($x, $y, $w, $h)), $graphite2, $graphite, 90
   $g.FillRectangle($brush, $x, $y, $w, $h)
 }
-function Draw-Dots($g, $cx, $cy, $r) {
-  $g.FillEllipse((New-Object Drawing.SolidBrush $amber), $cx - 2.2 * $r, $cy - $r, 2 * $r, 2 * $r)
-  $g.FillEllipse((New-Object Drawing.SolidBrush $amber2), $cx + 0.2 * $r, $cy - $r, 2 * $r, 2 * $r)
+$logo = [Drawing.Image]::FromFile((Join-Path $PSScriptRoot "app-icon.png"))
+function Draw-Logo($g, $cx, $cy, $size) {
+  $g.InterpolationMode = "HighQualityBicubic"
+  $g.DrawImage($logo, [int]($cx - $size / 2), [int]($cy - $size / 2), [int]$size, [int]$size)
 }
 function Save($art, $name) { $art.bmp.Save((Join-Path $out $name), [Drawing.Imaging.ImageFormat]::Bmp); $art.g.Dispose(); $art.bmp.Dispose() }
 
 # NSIS header (top right of every page): 150x57
-$a = New-Art 150 57; Fill-Graphite $a.g 0 0 150 57; Draw-Dots $a.g 75 28 11; Save $a "nsis-header.bmp"
+$a = New-Art 150 57; Fill-Graphite $a.g 0 0 150 57; Draw-Logo $a.g 75 28 46; Save $a "nsis-header.bmp"
 
 # NSIS sidebar (welcome / finish pages): 164x314
-$a = New-Art 164 314; Fill-Graphite $a.g 0 0 164 314; Draw-Dots $a.g 82 120 20
+$a = New-Art 164 314; Fill-Graphite $a.g 0 0 164 314; Draw-Logo $a.g 82 104 84
 $fmt = New-Object Drawing.StringFormat; $fmt.Alignment = "Center"
-$a.g.DrawString("Dots", (New-Object Drawing.Font "Segoe UI Semibold", 17), (New-Object Drawing.SolidBrush $text), [Drawing.RectangleF]::new(0, 160, 164, 32), $fmt)
-$a.g.DrawString("CS2 Inventory", (New-Object Drawing.Font "Segoe UI", 9.5), (New-Object Drawing.SolidBrush $muted), [Drawing.RectangleF]::new(0, 192, 164, 22), $fmt)
+$a.g.DrawString("Dots", (New-Object Drawing.Font "Segoe UI Semibold", 17), (New-Object Drawing.SolidBrush $text), [Drawing.RectangleF]::new(0, 156, 164, 32), $fmt)
+$a.g.DrawString("CS2 Inventory", (New-Object Drawing.Font "Segoe UI", 9.5), (New-Object Drawing.SolidBrush $muted), [Drawing.RectangleF]::new(0, 188, 164, 22), $fmt)
 Save $a "nsis-sidebar.bmp"
 
 # WiX top banner: 493x58. WiX writes dark text on the left, so keep it light there.
-$a = New-Art 493 58; $a.g.Clear($light); Fill-Graphite $a.g 413 0 80 58; Draw-Dots $a.g 453 29 10; Save $a "wix-banner.bmp"
+$a = New-Art 493 58; $a.g.Clear($light); Fill-Graphite $a.g 413 0 80 58; Draw-Logo $a.g 453 29 46; Save $a "wix-banner.bmp"
 
 # WiX welcome / finish background: 493x312. Text goes on the right part, so only the left 164 px is dark.
-$a = New-Art 493 312; $a.g.Clear($light); Fill-Graphite $a.g 0 0 164 312; Draw-Dots $a.g 82 118 20
+$a = New-Art 493 312; $a.g.Clear($light); Fill-Graphite $a.g 0 0 164 312; Draw-Logo $a.g 82 102 84
 $a.g.DrawString("Dots", (New-Object Drawing.Font "Segoe UI Semibold", 17), (New-Object Drawing.SolidBrush $text), [Drawing.RectangleF]::new(0, 158, 164, 32), $fmt)
 $a.g.DrawString("CS2 Inventory", (New-Object Drawing.Font "Segoe UI", 9.5), (New-Object Drawing.SolidBrush $muted), [Drawing.RectangleF]::new(0, 190, 164, 22), $fmt)
 Save $a "wix-dialog.bmp"
