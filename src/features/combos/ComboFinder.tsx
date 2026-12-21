@@ -12,6 +12,7 @@ import { openExternal } from "../../services/external";
 import { colorFamily, colorName, scoreCandidate, type ColorFamily, type PaletteColor } from "../match/engine";
 import { Empty, FloatBar, ItemArt, Loading, PageHeader, PriceTag, Tag } from "../../components/ui";
 import { Icon } from "../../components/Icon";
+import { ComboMatches } from "./ComboMatches";
 import { WEAR_SHORT, clampFloat, defaultFloat, finishLabel, floatForWear, patternNote, pickRandom, typeOf, typesIn, wearOf, type Piece } from "./combos";
 
 const FAMILIES: ColorFamily[] = ["red", "orange", "gold", "green", "teal", "blue", "purple", "pink", "black", "grey", "white"];
@@ -350,6 +351,15 @@ export function ComboFinder() {
           Images are the official 2D artwork with a standard pattern; float and seed do not change them. Preview in CS2 opens the game with your exact float and seed.
         </small>
       </section>
+
+      <ComboMatches
+        knife={knife.skin}
+        glove={glove.skin}
+        skins={cat.data ?? []}
+        items={items}
+        palettes={palettes}
+        onPalettes={(found) => setPalettes((p) => new Map([...p, ...found]))}
+      />
 
       <section className="panel">
         <div className="panel__head"><h2>Saved combos</h2><span className="muted">{saved.length}</span></div>

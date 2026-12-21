@@ -554,3 +554,4 @@
 
 .combo-prices { display: flex; gap: 16px; flex-wrap: wrap; align-items: center; }
 .combo-piece__tags { position: relative; z-index: 1; }
+.combo-matches { margin-top: 18px; display: flex; flex-direction: column; gap: 10px; }
