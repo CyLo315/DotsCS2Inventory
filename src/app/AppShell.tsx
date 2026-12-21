@@ -1,3 +1,4 @@
+import logo from "../assets/logo.png";
 import { useEffect } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { startAlertScheduler } from "../services/alerts";
@@ -23,10 +24,10 @@ export function AppShell() {
     <div className="shell">
       <aside className="sidebar">
         <div className="brand">
-          <span className="brand__mark">●●</span>
+          <img className="brand__logo" src={logo} alt="" />
           <div>
             <div className="brand__name">Dots</div>
-            <div className="brand__sub">CS2 Inventory</div>
+            <div className="brand__sub">Skin Sync</div>
           </div>
         </div>
         <nav className="nav">

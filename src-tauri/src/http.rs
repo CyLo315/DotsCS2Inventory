@@ -67,7 +67,7 @@ pub struct Http {
 impl Http {
     pub fn new() -> AppResult<Self> {
         let client = reqwest::Client::builder()
-            .user_agent(concat!("DotsCS2Inventory/", env!("CARGO_PKG_VERSION")))
+            .user_agent(concat!("DotsSkinSync/", env!("CARGO_PKG_VERSION")))
             .connect_timeout(Duration::from_secs(10))
             .timeout(Duration::from_secs(60))
             .build()?;

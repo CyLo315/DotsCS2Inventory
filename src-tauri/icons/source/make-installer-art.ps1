@@ -35,8 +35,8 @@ $a = New-Art 150 57; Fill-Graphite $a.g 0 0 150 57; Draw-Logo $a.g 75 28 46; Sav
 # NSIS sidebar (welcome / finish pages): 164x314
 $a = New-Art 164 314; Fill-Graphite $a.g 0 0 164 314; Draw-Logo $a.g 82 104 84
 $fmt = New-Object Drawing.StringFormat; $fmt.Alignment = "Center"
-$a.g.DrawString("Dots", (New-Object Drawing.Font "Segoe UI Semibold", 17), (New-Object Drawing.SolidBrush $text), [Drawing.RectangleF]::new(0, 156, 164, 32), $fmt)
-$a.g.DrawString("CS2 Inventory", (New-Object Drawing.Font "Segoe UI", 9.5), (New-Object Drawing.SolidBrush $muted), [Drawing.RectangleF]::new(0, 188, 164, 22), $fmt)
+$a.g.DrawString("DotsSkinSync", (New-Object Drawing.Font "Segoe UI Semibold", 13.5), (New-Object Drawing.SolidBrush $text), [Drawing.RectangleF]::new(0, 156, 164, 32), $fmt)
+$a.g.DrawString("CS2 skins, in sync", (New-Object Drawing.Font "Segoe UI", 9.5), (New-Object Drawing.SolidBrush $muted), [Drawing.RectangleF]::new(0, 188, 164, 22), $fmt)
 Save $a "nsis-sidebar.bmp"
 
 # WiX top banner: 493x58. WiX writes dark text on the left, so keep it light there.
@@ -44,7 +44,7 @@ $a = New-Art 493 58; $a.g.Clear($light); Fill-Graphite $a.g 413 0 80 58; Draw-Lo
 
 # WiX welcome / finish background: 493x312. Text goes on the right part, so only the left 164 px is dark.
 $a = New-Art 493 312; $a.g.Clear($light); Fill-Graphite $a.g 0 0 164 312; Draw-Logo $a.g 82 102 84
-$a.g.DrawString("Dots", (New-Object Drawing.Font "Segoe UI Semibold", 17), (New-Object Drawing.SolidBrush $text), [Drawing.RectangleF]::new(0, 158, 164, 32), $fmt)
-$a.g.DrawString("CS2 Inventory", (New-Object Drawing.Font "Segoe UI", 9.5), (New-Object Drawing.SolidBrush $muted), [Drawing.RectangleF]::new(0, 190, 164, 22), $fmt)
+$a.g.DrawString("DotsSkinSync", (New-Object Drawing.Font "Segoe UI Semibold", 13.5), (New-Object Drawing.SolidBrush $text), [Drawing.RectangleF]::new(0, 158, 164, 32), $fmt)
+$a.g.DrawString("CS2 skins, in sync", (New-Object Drawing.Font "Segoe UI", 9.5), (New-Object Drawing.SolidBrush $muted), [Drawing.RectangleF]::new(0, 190, 164, 22), $fmt)
 Save $a "wix-dialog.bmp"
 Get-ChildItem $out | Select-Object Name, Length

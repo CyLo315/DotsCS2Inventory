@@ -1,3 +1,4 @@
+import logo from "../../assets/logo.png";
 import { useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
 import { useSession } from "../../app/session";
@@ -54,9 +55,9 @@ export function Onboarding() {
 
       <section className="onboarding__panel">
         <div className="brand brand--large">
-          <span className="brand__mark">●●</span>
+          <img className="brand__logo" src={logo} alt="" />
           <div>
-            <div className="brand__name">DotsCS2Inventory</div>
+            <div className="brand__name">DotsSkinSync</div>
             <div className="brand__sub">Your CS2 inventory, loadouts and market prices, read-only.</div>
           </div>
         </div>

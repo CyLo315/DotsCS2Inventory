@@ -1,3 +1,4 @@
+import logo from "../../assets/logo.png";
 import { useEffect, useState } from "react";
 import { call, isTauri } from "../../services/backend";
 import { openExternal } from "../../services/external";
@@ -25,13 +26,13 @@ export function About() {
 
   return (
     <div className="page page--narrow">
-      <PageHeader title="About" subtitle="DotsCS2Inventory – a read-only CS2 companion for Windows." />
+      <PageHeader title="About" subtitle="DotsSkinSync – a read-only CS2 companion for Windows." />
 
       <section className="panel settings-block about">
         <div className="about__head">
-          <span className="brand__mark about__mark">●●</span>
+          <img className="brand__logo about__logo" src={logo} alt="" />
           <div>
-            <h2>DotsCS2Inventory</h2>
+            <h2>DotsSkinSync</h2>
             <small className="muted">
               {info ? `Version ${info.version} · data schema ${info.schemaVersion}` : isTauri() ? "Loading version…" : "Browser preview"}
               {info?.catalog.syncedAt ? ` · item catalogue from ${formatDate(info.catalog.syncedAt)}` : ""}
@@ -64,7 +65,7 @@ export function About() {
       <section className="panel settings-block">
         <div className="settings-block__head"><Icon name="list" /><h2>License</h2></div>
         <p className="muted">
-          DotsCS2Inventory is free software under the GNU General Public License v3.0 or later (GPL-3.0-or-later). You may
+          DotsSkinSync is free software under the GNU General Public License v3.0 or later (GPL-3.0-or-later). You may
           use, study, share and change it; modified versions you distribute must also be GPL with their source code. It
           comes with no warranty.
         </p>

@@ -165,7 +165,7 @@ pub async fn complete(http: &Http, p: Prepared) -> AppResult<String> {
         }
         .await;
         let reply = match &result {
-            Ok(_) => page("Signed in", "You are signed in to DotsCS2Inventory. You can close this tab and return to the app."),
+            Ok(_) => page("Signed in", "You are signed in to DotsSkinSync. You can close this tab and return to the app."),
             Err(e) => page("Sign-in failed", &format!("{} Return to the app and try again.", e.message)),
         };
         let _ = stream.write_all(reply.as_bytes()).await;

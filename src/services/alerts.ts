@@ -120,7 +120,7 @@ export async function runWishlistCheck(): Promise<CheckResult> {
 }
 
 export async function testNotification() {
-  return notify("DotsCS2Inventory", "Notifications work. Wishlist alerts will appear like this.");
+  return notify("DotsSkinSync", "Notifications work. Wishlist alerts will appear like this.");
 }
 
 // ---------- Scheduler ----------
