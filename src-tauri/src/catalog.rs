@@ -9,7 +9,8 @@ use serde_json::Value;
 
 const BASE: &str = "https://raw.githubusercontent.com/ByMykel/CSGO-API/main/public/api/en";
 pub const SYNC_KEY: &str = "catalog_synced_at";
-const STALE_AFTER_DAYS: i64 = 7;
+// Checked on every launch; a copy older than a day is downloaded again.
+const STALE_AFTER_DAYS: i64 = 1;
 
 // ---------- Raw JSON shapes (only the fields we use) ----------
 

@@ -30,8 +30,8 @@ fn validate(key: &str, value: &str) -> AppResult<()> {
         // Fee percentages for "you'd receive" estimates.
         "steam_fee_pct" | "cs2_game_fee_pct" | "csfloat_fee_pct" if value.parse::<f64>().is_ok_and(|v| (0.0..=50.0).contains(&v)) => Ok(()),
         "steam_fee_pct" | "cs2_game_fee_pct" | "csfloat_fee_pct" => Err(AppError::invalid("Fees must be a number from 0 to 50 (percent)")),
-        "close_to_tray" | "alerts_enabled" if value == "0" || value == "1" => Ok(()),
-        "close_to_tray" | "alerts_enabled" => Err(AppError::invalid("Use 0 or 1")),
+        "close_to_tray" | "alerts_enabled" | "inventory_sync" | "inventory_notify" | "auto_update" if value == "0" || value == "1" => Ok(()),
+        "close_to_tray" | "alerts_enabled" | "inventory_sync" | "inventory_notify" | "auto_update" => Err(AppError::invalid("Use 0 or 1")),
         "alert_interval_min" if value.parse::<u32>().is_ok_and(|v| (15..=720).contains(&v)) => Ok(()),
         "alert_interval_min" => Err(AppError::invalid("Check interval must be 15 to 720 minutes")),
         _ => Err(AppError::invalid(format!("Setting '{key}' cannot be changed from the app"))),
@@ -55,6 +55,9 @@ pub const READABLE: &[&str] = &[
     "close_to_tray",
     "alerts_enabled",
     "alert_interval_min",
+    "inventory_sync",
+    "inventory_notify",
+    "auto_update",
 ];
 
 pub fn currency(conn: &Connection) -> AppResult<String> {

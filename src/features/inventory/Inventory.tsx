@@ -11,6 +11,8 @@ import { Icon } from "../../components/Icon";
 import { ItemDetailPanel } from "./ItemDetailPanel";
 import { CATEGORIES, DEFAULT_FILTERS, MAX_COMPARE, applyFilters, raritiesIn, restoreFilters, toggleCompare, type InventoryFilters, type Sort } from "./filters";
 import { MAX_AGE_MS, bestPrice, itemValue } from "../../services/prices";
+import { clearChanges, describeDiff, lastChanges, onInventorySync, syncInventory, type ChangeLog } from "../../services/inventorySync";
+import { onPricesUpdated } from "../../services/launch";
 
 /** Friendly text for inventory errors from Rust. */
 function describe(e: unknown): { title: string; text: string } {
@@ -35,8 +37,6 @@ function describe(e: unknown): { title: string; text: string } {
   }
 }
 
-// Prices are filled in automatically once per app session; later updates are manual.
-let autoPricesDone = false;
 
 const isStale = (i: InventoryItem) => {
   if (!i.marketable) return false;
@@ -56,6 +56,8 @@ export function Inventory() {
   const [f, setF] = useState<InventoryFilters>(DEFAULT_FILTERS);
   const [filtersLoaded, setFiltersLoaded] = useState(false);
   const [params, setParams] = useSearchParams();
+  const [changes, setChanges] = useState<ChangeLog | null>(lastChanges());
+  const newIds = useMemo(() => new Set(changes?.added ?? []), [changes]);
   const [selectedId, setSelectedIdState] = useState<string | null>(params.get("item"));
   // Keep the open item in the URL so other pages can link to it (/inventory?item=<assetId>).
   const setSelectedId = (id: string | null) => {
@@ -113,28 +115,31 @@ export function Inventory() {
     priceRun.current = null;
   };
 
-  // Fill in missing or old prices once per session (Steam and CSFloat are asked one item at a time).
+  // Prices are refreshed at launch in the background (services/launch.ts); follow that and the inventory sync here.
   useEffect(() => {
-    if (!snap || snap.origin !== "live" || autoPricesDone) return;
-    autoPricesDone = true;
-    updatePrices(snap.items);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [snap?.fetchedAt]);
+    const offPrices = onPricesUpdated(() => inventoryService.snapshot().then(setSnap).catch(() => {}));
+    const offSync = onInventorySync((r) => {
+      if (r.snapshot) setSnap(r.snapshot);
+      setChanges(lastChanges());
+    });
+    return () => {
+      offPrices();
+      offSync();
+    };
+  }, []);
 
   useEffect(() => () => {
     if (priceRun.current) priceRun.current.cancelled = true;
   }, []);
 
+  // Manual refresh goes through the same sync as launch, so added and removed items are detected here too.
   const refresh = async () => {
     setRefreshing(true);
     setError(null);
-    try {
-      setSnap(await inventoryService.refresh());
-    } catch (e) {
-      setError(describe(e));
-    } finally {
-      setRefreshing(false);
-    }
+    const r = await syncInventory("manual");
+    if (r.skipped) setError(describe(new BackendError(r.skipped.code, r.skipped.message)));
+    else if (r.added.length) await updatePrices((r.snapshot?.items ?? []).filter((i) => r.added.includes(i.assetId)));
+    setRefreshing(false);
   };
 
   const data = useMemo(() => snap?.items ?? [], [snap]);
@@ -187,6 +192,21 @@ export function Inventory() {
             </>
           }
         />
+
+        {changes && (changes.added.length > 0 || changes.removed.length > 0) && (
+          <div className="notice notice--sync">
+            <Icon name="refresh" size={16} />
+            <div>
+              <strong>Steam inventory changed {timeAgo(changes.at)}: {describeDiff(changes)}</strong>
+              <span>
+                {changes.added.length > 0 && "New items are marked New. "}
+                {changes.removed.length > 0 && `Gone: ${changes.removed.slice(0, 4).map((r) => r.name).join(", ")}${changes.removed.length > 4 ? "…" : ""}. `}
+                {changes.loadoutSlotsChanged > 0 && `${changes.loadoutSlotsChanged} loadout slot${changes.loadoutSlotsChanged === 1 ? " now shows that skin as" : "s now show those skins as"} Not owned.`}
+              </span>
+            </div>
+            <button className="btn btn--ghost" onClick={() => { clearChanges(); setChanges(null); }}>Got it</button>
+          </div>
+        )}
 
         {error && (
           <div className={`notice ${error.title.startsWith("Please wait") ? "" : "notice--error"}`}>
@@ -285,6 +305,7 @@ export function Inventory() {
               <ItemCard
                 key={i.assetId}
                 item={i}
+                isNew={newIds.has(i.assetId)}
                 selected={compareMode ? compareIds.includes(i.assetId) : i.assetId === selectedId}
                 checkable={compareMode}
                 onClick={() => onItem(i)}

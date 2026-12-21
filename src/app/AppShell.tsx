@@ -2,6 +2,8 @@ import logo from "../assets/logo.png";
 import { useEffect } from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { startAlertScheduler } from "../services/alerts";
+import { startLaunchTasks } from "../services/launch";
+import { SyncStatus, UpdateBanner } from "./LaunchUI";
 import { Icon, type IconName } from "../components/Icon";
 import { Avatar } from "../components/ui";
 import { useSession } from "./session";
@@ -20,6 +22,8 @@ export function AppShell() {
   const navigate = useNavigate();
   // Wishlist price checks run while the app is open or hidden in the tray.
   useEffect(() => startAlertScheduler(), []);
+  // Inventory, prices and app updates refresh on every launch, then the inventory is re-checked every 15 minutes.
+  useEffect(() => startLaunchTasks(), []);
   return (
     <div className="shell">
       <aside className="sidebar">
@@ -39,6 +43,7 @@ export function AppShell() {
           ))}
         </nav>
         <div className="sidebar__foot">
+          <SyncStatus />
           <NavLink to="/settings" className={({ isActive }) => `nav__link ${isActive ? "is-active" : ""}`}>
             <Icon name="settings" />
             <span>Settings</span>
@@ -59,6 +64,7 @@ export function AppShell() {
         </div>
       </aside>
       <main className="content">
+        <UpdateBanner />
         <Outlet />
       </main>
     </div>
