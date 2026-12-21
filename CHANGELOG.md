@@ -1,6 +1,18 @@
 # Changelog
 
-All notable changes to DotsCS2Inventory. Versions follow [Semantic Versioning](https://semver.org/).
+All notable changes to DotsSkinSync (called DotsCS2Inventory up to 1.1). Versions follow [Semantic Versioning](https://semver.org/).
+
+## [1.2.0] – 2026-12-20
+
+### Added
+- **Combo Finder → Guns that go with this combo:** the top three skins for 16 main guns, ranked for the chosen knife + gloves (Match or Contrast, colour filter, budget per gun), each with its score, the reason, Owned / Not owned, a real price, and buttons for the T/CT loadout and the wishlist. Everything else in the Combo Finder is unchanged.
+- **Inventory sync:** every launch and every 15 minutes, items added to or removed from the Steam inventory are found (by asset ID). New items get a New badge, a note says "N new, M removed", loadout slots that used a removed item keep the skin as Not owned, and an optional Windows notification tells you.
+- **Auto-update on every launch:** inventory, prices (Skinport first, then Steam by value), the item catalogue (when older than a day) and the app version are refreshed in the background, with a status line in the sidebar.
+- **App updates:** signed updates from GitHub Releases with an **Update now** banner and Settings → Updates (Check now, automatic install).
+
+### Changed
+- **New name: DotsSkinSync** (app, exe, installer, Start menu, docs, GitHub repo). The app ID and data folder are unchanged, so sign-in, data and keys carry over; installing removes DotsCS2Inventory 1.x.
+- **New logo** (SKIN SYNC) for the exe, taskbar, tray, installer and the app itself.
 
 ## [1.1.0] – 2026-12-19
 

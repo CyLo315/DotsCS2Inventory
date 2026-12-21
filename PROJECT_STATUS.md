@@ -1,10 +1,19 @@
-# Project status
+# Project status – DotsSkinSync
 
-**Current phase:** 10 – Version 1.1.0 (complete, not yet published as a GitHub release). CSFloat live check still pending the owner's API key.
-**Last updated:** 2026-12-19
+**Current phase:** 11 – Version 1.2.0, DotsSkinSync (complete, not yet published as a GitHub release). CSFloat live check still pending the owner's API key.
+**Last updated:** 2026-12-20
 **Plan:** https://claude.ai/artifact/MdG7kQgTLXNAfpHtesW62t
 
 ## Done
+
+### Phase 11 – Version 1.2.0: DotsSkinSync
+- **Rename:** product, window, exe (`DotsSkinSync.exe`), installers (`DotsSkinSync_1.2.0_x64-setup.exe`), Start menu, tray, notifications, docs. The Tauri identifier stays `com.dots.cs2inventory`, so `%APPDATA%\com.dots.cs2inventory` and the Credential Manager entries are reused as they are. An NSIS post-install hook silently uninstalls DotsCS2Inventory 1.x (data kept). Tested on the owner's PC: one app left, sign-in, loadout and settings carried over.
+- **Logo:** the owner's SKIN SYNC image (256 px, upscaled to 1024 for the large sizes) for exe, taskbar, tray, installer and the sidebar/onboarding/About logo.
+- **Combo Finder → Guns that go with this combo:** the Match Finder ranking moved into the Combo Finder for the selected knife + gloves: 16 guns × top 3, Match/Contrast, colour filter, budget per gun, score + reason, Owned / Not owned, Skinport/Steam price, T/CT loadout and wishlist buttons. Uses colours measured earlier (782 of 782 gun skins already measured on the owner's PC).
+- **Inventory sync:** launch + every 15 minutes (Rust still allows one Steam load per 5 minutes and backs off after a 429). Diff by asset ID; New badges; "N new, M removed" note; loadout picks of removed items become Not owned picks of the same skin (slots are never silently emptied, except for items outside the catalogue); optional Windows notification; Settings switches.
+- **Launch refresh:** inventory, prices (Skinport, then Steam most valuable first), catalogue when older than a day (was a week), update check; progress in a sidebar status line. Wishlist alerts keep their own schedule.
+- **App updates:** Tauri updater plugin with `latest.json` on GitHub Releases, passive NSIS install, "Update now" banner, Settings → Updates (Check now, automatic install). Builds are signed with an updater key pair.
+- **Updater key:** private key at `%USERPROFILE%\.tauri\dotsskinsync-updater.key` (no password), public key built into the app. **Back it up** (for example to a USB stick or password manager): without it, future versions cannot be offered as automatic updates, and a new key would need everyone to reinstall once.
 
 ### Phase 10 – Version 1.1.0 (owner's change list)
 - **Tabs:** Dashboard, Inventory, Loadout Studio, Combo Finder, Skin Workshop, Wishlist (plus Settings and About). Match Finder, Market Explorer and Valuation were removed; their links open the Dashboard. The colour engine behind Match Finder stays and now scores knife + glove pairs.
@@ -101,7 +110,10 @@
 ### Phase 2 – Design and prototype
 - Clickable UI for onboarding and all sections, design system, sample data with SAMPLE DATA badges. See `docs/screenshots/0*.png`.
 
-## Known limitations (1.1.0)
+## Known limitations (1.2.0)
+
+- **Automatic updates start with the next release after 1.2.0.** 1.2.0 itself must be installed by hand (from 1.1 or earlier), and the update check only finds something once a release with `latest.json` is published.
+- **Inventory changes appear within 15 minutes** (or at the next launch / Refresh). Steam allows one inventory load per 5 minutes in this app.
 
 - **Preview in CS2 not yet tried in the game.** The generated inspect links use the certificate format CS2 inspect links use and decode correctly in tests, but nobody has opened one in CS2 yet. If CS2 refuses them, the rest of the Combo Finder still works.
 - **Skinport prices differ from Steam's** (usually lower, because it is a different market with lower fees). Each price shows its source; values prefer CSFloat, then Steam, then Skinport.

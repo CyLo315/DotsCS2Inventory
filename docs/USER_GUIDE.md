@@ -1,11 +1,11 @@
-# DotsCS2Inventory user guide
+# DotsSkinSync user guide
 
-DotsCS2Inventory (or "Dots") is a Windows app for looking at your CS2 skins, planning loadouts and watching prices. It **only reads** information. It can't trade, buy, sell or move your items, and it never asks for your Steam password.
+DotsSkinSync (or "Dots") is a Windows app for looking at your CS2 skins, planning loadouts and watching prices. It **only reads** information. It can't trade, buy, sell or move your items, and it never asks for your Steam password.
 
 ## 1. Install
 
-1. Run `DotsCS2Inventory_1.1.0_x64-setup.exe`. It installs just for you and doesn't need admin rights. (The `.msi` installs for everyone on the PC and asks for admin rights.)
-2. Windows may say **"Windows protected your PC"**. This appears because the app isn't code-signed (signing needs a paid certificate). Click **More info**, check that the app name is DotsCS2Inventory, then click **Run anyway**.
+1. Run `DotsSkinSync_1.2.0_x64-setup.exe`. It installs just for you and doesn't need admin rights. (The `.msi` installs for everyone on the PC and asks for admin rights.)
+2. Windows may say **"Windows protected your PC"**. This appears because the app isn't code-signed (signing needs a paid certificate). Click **More info**, check that the app name is DotsSkinSync, then click **Run anyway**.
 3. Click through the installer. Dots then appears in the Start menu.
 
 ## 2. Sign in with Steam
@@ -33,6 +33,8 @@ The key is stored in Windows Credential Manager, not in a file. Settings only sh
 
 ## 5. The sections
 
+**Every launch** Dots refreshes in the background: your Steam inventory (added and removed items), prices, the item list (if older than a day) and the app version. A line at the bottom of the sidebar shows what it is doing.
+
 **Dashboard.** Your inventory value, most valuable items, rarity mix, which markets the prices come from, and quick links.
 
 **Inventory.** All your CS2 items with float, pattern, stickers and prices.
@@ -46,6 +48,7 @@ The key is stored in Windows Credential Manager, not in a file. Settings only sh
   - **Inspect in CS2** to see the item in the game, and **Wishlist**
 - Use ← and → to step through items, and Esc to close the inspector.
 - Click **Compare** to see 2–4 items side by side.
+- **Staying in sync:** every launch, and every 15 minutes while the app runs, Dots compares your Steam inventory with the last load. New items get a **New** badge and a note says what changed (for example "2 new, 1 removed"). If a removed item was in a loadout, that slot keeps the skin but shows it as **Not owned**. A Windows notification can tell you too (Settings → Inventory sync).
 - **Refresh** reloads from Steam. To avoid Steam blocking requests, this is allowed at most once every 5 minutes.
 - **Update prices** gives every item a price within a few seconds (from Skinport), then updates Steam prices one at a time, most valuable items first.
 
@@ -60,7 +63,8 @@ The key is stored in Windows Credential Manager, not in a file. Settings only sh
 - Set the **pattern seed** (0–1000), or press Random. A note explains what the seed changes for that finish (for example the blue on Case Hardened).
 - The pictures are the official 2D artwork with a standard pattern; they don't change with float or seed. **Preview in CS2** opens the game and shows the item with your exact float and seed.
 - See the Steam and Skinport price for the chosen exterior, and a colour match score for the pair.
-- **Save** combos to come back to them, use **Random combo** for ideas, put the pair into your loadout (Terrorist or Counter-Terrorist), or add either piece to your wishlist.
+- **Guns that go with this combo:** below the knife and gloves, the best skins for 16 main guns (AK-47, M4A4, M4A1-S, AWP, Desert Eagle, USP-S, Glock-18 and more), three each. Choose **Match** (colours that sit with the combo) or **Contrast** (colours that stand out), filter by colour or set a maximum price per gun. Each pick shows a 0–100 score, the reason in plain words, Owned / Not owned and a real price, and can go into your T or CT loadout or your wishlist. The first time, press **Measure colours** (it measures the official images once).
+- Save combos to come back to them to come back to them, use **Random combo** for ideas, put the pair into your loadout (Terrorist or Counter-Terrorist), or add either piece to your wishlist.
 
 **Skin Workshop.** Try stickers on a weapon:
 - up to five slots, each sticker with a scrape level
@@ -76,6 +80,8 @@ Sticker positions are approximate, and the preview is 2D.
 
 **Settings.** Account and sign-out, currency, the Discord link, **Appearance**, alerts, selling fees, API keys and the item catalogue.
 - **Appearance:** pick any colour for the background, panels, accent and the accent's hover/pressed state, or start from a preset (Graphite & amber, Navy & gold, Carbon & red, Forest & mint, Slate & violet, Daylight). Changes show straight away; on light colours the text turns dark so it stays readable. **Reset to default** brings back the original look.
+- **Inventory sync:** turn the 15-minute check and the change notification on or off.
+- **Updates:** see your version, **Check now**, and choose whether updates install automatically when the app starts.
 - **Background overlay** (off by default): Particles, Fog, Embers, Grid ripple or Aurora. Each one reacts to your mouse and can use any colour and intensity. It pauses while the app is hidden in the tray. If Windows is set to reduce animations, overlays are not shown.
 
 **About.** Version, data sources, privacy, license and the Discord link.
@@ -84,7 +90,7 @@ Sticker positions are approximate, and the preview is 2D.
 
 1. On the **Wishlist**, set a target price and turn **Alert on**.
 2. Dots checks those items on a schedule (every 60 minutes unless you change it in **Settings → Alerts**). When the price is at or below your target, a Windows notification pops up. It won't repeat the same price for 12 hours unless the price drops further.
-3. **Check alerts now** runs a check straight away. **Send a test notification** in Settings checks that notifications work. If nothing appears, check that notifications are on for DotsCS2Inventory in Windows Settings → System → Notifications.
+3. **Check alerts now** runs a check straight away. **Send a test notification** in Settings checks that notifications work. If nothing appears, check that notifications are on for DotsSkinSync in Windows Settings → System → Notifications.
 
 Checks only run while Dots is running. Closing the window **hides Dots in the tray** (the icon by the clock) so alerts keep working. Click the tray icon or choose **Open** to bring the window back. Choose **Quit** to close Dots completely. If you'd rather closing the window quit the app, turn off **Close to tray** in Settings.
 
@@ -105,8 +111,9 @@ Checks only run while Dots is running. Closing the window **hides Dots in the tr
 
 ## 9. Update or uninstall
 
-- **Update:** run the new installer. Your data and sign-in are kept.
-- **Uninstall:** Windows Settings → Apps → Installed apps → DotsCS2Inventory → Uninstall. Your data folder is kept, so a reinstall picks up where you left off. To remove everything, delete `%APPDATA%\com.dots.cs2inventory` after uninstalling. Saved API keys can be removed in Settings before uninstalling, or later in Windows Credential Manager (look for `com.dots.cs2inventory`).
+- **Update:** the app checks for a new version every time it starts and shows **Update now**; or switch on automatic updates in Settings → Updates. Installing closes the app, runs the installer and opens the new version. Your data and sign-in are kept. (You can also download the installer from GitHub and run it.)
+- **Coming from DotsCS2Inventory:** that was the old name. Installing DotsSkinSync removes it and keeps all your data.
+- **Uninstall:** Windows Settings → Apps → Installed apps → DotsSkinSync → Uninstall. Your data folder is kept, so a reinstall picks up where you left off. To remove everything, delete `%APPDATA%\com.dots.cs2inventory` after uninstalling. Saved API keys can be removed in Settings before uninstalling, or later in Windows Credential Manager (look for `com.dots.cs2inventory`).
 
 ## 10. Help
 

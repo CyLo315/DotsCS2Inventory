@@ -108,3 +108,30 @@ These were built locally and are not published as a GitHub release.
 | Console errors | None | After fixes found in the first run (see below). |
 
 **Found and fixed during the test:** Skinport prices were rejected by an old database CHECK on the `prices` table (fixed by migration 0008, with a test); the start-up catalogue download failed once and did not retry (now retries after 1 and 5 minutes); the Combo Finder showed "Could not load" when nobody lists an exterior on Steam (now shows "No Steam listing" and the Skinport price); the inspector's arrow-key handler failed on events without an element target (guarded).
+
+---
+
+# Version 1.2.0 – DotsSkinSync
+
+**Date:** 2026-12-20 · same PC and account · branch `v1.2`, installed over DotsCS2Inventory 1.1.0.
+
+| File | Size | SHA-256 |
+|---|---|---|
+| `DotsSkinSync_1.2.0_x64-setup.exe` | 4,266,516 bytes (4.07 MiB) | `1f8102b933bc8a8a656cb13405af6f93a8b4fd9b9070c6f30faf509add264bde` |
+| `DotsSkinSync_1.2.0_x64_en-US.msi` | 6,168,576 bytes (5.88 MiB) | `d688779ca0baa070b33c2719646a666daaec13657d62979ae38e8aadcdd5fff3` |
+
+Both are signed for the updater (`.sig`, `latest.json` built by `scripts/latest-json.mjs`). Not published as a GitHub release.
+
+| Check | Result | Notes |
+|---|---|---|
+| Automated tests | Pass | Rust 64 passed (+1 ignored); frontend 84 passed (new: inventory diff by asset ID and its wording). |
+| Upgrade from DotsCS2Inventory 1.1.0 | Pass | Installer exit 0; the post-install hook removed the old app (folder, uninstall entry, Start menu shortcut); only "DotsSkinSync 1.2.0" remains; `%APPDATA%\com.dots.cs2inventory` kept; signed in, Discord step not shown again, loadout "Main" intact, schema 8. |
+| Name and logo | Pass | Window title DotsSkinSync, exe `DotsSkinSync.exe` (ProductName DotsSkinSync 1.2.0), sidebar "Dots / Skin Sync" with the SKIN SYNC logo. |
+| Launch refresh | Pass | Sidebar showed "Checking your Steam inventory…" then "Inventory synced"; the catalogue (older than a day) was re-downloaded at start-up. |
+| Inventory sync | Pass | No changes on the owner's account during the test (so no New badges); a manual Refresh inside 5 minutes correctly reported "loaded recently". The diff, wording and loadout handling are unit-tested. |
+| Combo Finder guns | Pass | "Guns that go with this combo" shows 48 picks (16 guns × 3) for Karambit Doppler + Sport Gloves Vice from the 782 already measured gun skins, with scores, reasons and prices. |
+| App update check | Pass | Settings → Updates says "You have the latest version" (no newer release with `latest.json` yet); an actual update download and install needs a newer published release to test. |
+| Startup / memory | Pass | First screen 0.78 s; app + WebView2 about 554 MB with the owner's background overlay running. |
+| Console errors | None | |
+
+**Found and fixed during the test:** the update check showed "Could not fetch a valid release JSON" when the newest release has no update file; it now counts as "no update".

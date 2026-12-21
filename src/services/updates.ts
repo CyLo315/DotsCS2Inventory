@@ -43,7 +43,9 @@ export async function checkForUpdate(): Promise<UpdateState> {
     pending = await check();
     set(pending ? { status: "available", version: pending.version, notes: pending.body ?? "" } : { status: "none" });
   } catch (e) {
-    set({ status: "error", message: e instanceof Error ? e.message : String(e) });
+    const message = e instanceof Error ? e.message : String(e);
+    // The newest GitHub release has no update file (e.g. it predates automatic updates): nothing to install.
+    set(/release JSON/i.test(message) ? { status: "none" } : { status: "error", message });
   }
   return state;
 }

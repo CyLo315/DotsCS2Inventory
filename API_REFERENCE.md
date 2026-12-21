@@ -1,6 +1,6 @@
 # API reference
 
-External data sources for DotsCS2Inventory. All network calls run in Rust (`src-tauri/src/http.rs`: shared client, timeouts, per-provider rate limits), never in the web view. As of Phase 3 only the item catalogue is fetched; Steam and CSFloat calls arrive in Phases 4 and 6.
+External data sources for DotsSkinSync. All network calls run in Rust (`src-tauri/src/http.rs`: shared client, timeouts, per-provider rate limits), never in the web view. As of Phase 3 only the item catalogue is fetched; Steam and CSFloat calls arrive in Phases 4 and 6.
 
 Status values:
 - **Verified (docs)**: confirmed in documentation or a primary source.
@@ -48,6 +48,12 @@ Notes:
 |---|---|---|---|
 | `https://api.skinport.com/v1/items?app_id=730&currency={USD,EUR,GBP,CAD,AUD}&tradable=0` | Lowest Skinport listing and quantity for every CS2 item in one response (about 38,000 items, 1.6 MB, about 2 s) | None | Public API. Requires `Accept-Encoding: br`. Limit 8 requests per 5 minutes: the app keeps the list for 10 minutes, waits at least 40 s between requests and pauses for 10 minutes after a 429. Snapshots are stored only for names the app asked about. |
 
+## App updates
+
+| Endpoint | Used for | Auth | Notes |
+|---|---|---|---|
+| `https://github.com/CyLo315/DotsSkinSync/releases/latest/download/latest.json` | Version check on every launch (Tauri updater) | None | Lists the version and the signed NSIS installer URL. The signature is checked against the public key built into the app; the private key is kept off the repo. A release without `latest.json` counts as "no update". |
+
 ## Item data
 
 | Source | Purpose | Auth | Status |
@@ -75,7 +81,7 @@ The web view talks to Rust only through these commands (`src-tauri/src/commands.
 | `auth_steam_start`, `auth_steam_cancel` | Steam OpenID sign-in in the browser (5 min timeout) |
 | `inventory_get`, `inventory_refresh` | Cached inventory; load from Steam within the refresh limits |
 | `discord_set` | Discord prompt state: pending, later, joined, dismissed |
-| `settings_get`, `settings_set` | Whitelisted settings: `currency`, `inventory_filters`, fee percentages, `appearance` (JSON up to 2 KB), `close_to_tray`, `alerts_enabled`, `alert_interval_min` (15–720) |
+| `settings_get`, `settings_set` | Whitelisted settings: `currency`, `inventory_filters`, fee percentages, `appearance` (JSON up to 2 KB), `close_to_tray`, `alerts_enabled`, `alert_interval_min` (15–720), `inventory_sync`, `inventory_notify`, `auto_update` (`0`/`1`) |
 | `secret_status`, `secret_set`, `secret_clear` | CSFloat / Steam Web API keys in Credential Manager; status returns booleans only |
 | `catalog_status`, `catalog_sync`, `catalog_skins`, `catalog_stickers` | Item catalogue |
 | `loadout_list`, `loadout_get`, `loadout_create`, `loadout_rename`, `loadout_duplicate`, `loadout_delete` | Manage loadouts |
